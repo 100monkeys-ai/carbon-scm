@@ -14,7 +14,7 @@ export const metadata: Metadata = pageMetadata({
 const STEPS = [
   {
     title: 'Install carbon',
-    note: 'With Rust 1.85 or later. The crate is carbon-scm-cli; the command is carbon. No release is published yet: until 1.0.0, install from the mirror with cargo install --locked --git https://github.com/100monkeys-ai/carbon-cli.',
+    note: 'With Rust 1.85 or later. The crate is carbon-scm-cli; the command is carbon.',
     code: `cargo install --locked carbon-scm-cli
 carbon --version`,
   },
