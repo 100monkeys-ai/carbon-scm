@@ -11,7 +11,8 @@
  * the files it writes is committed: see `.gitignore`.
  *
  * Environment:
- *   CARBON_MCP_URL  the MCP endpoint (default https://100monkeys-ai.carbonforge.dev/api/mcp)
+ *   CARBON_MCP_URL  the MCP endpoint (else CARBON_SERVER, as `carbon exec` sets it;
+ *                   default https://100monkeys-ai.carbonforge.dev/api/mcp)
  *   CARBON_TOKEN    a read-only bearer token; sent only when set, never logged
  *
  * Any page that cannot be read fails the whole sync with a non-zero exit and
@@ -433,7 +434,7 @@ async function readAllPages(client) {
 }
 
 async function main() {
-  const url = process.env.CARBON_MCP_URL || DEFAULT_MCP_URL;
+  const url = process.env.CARBON_MCP_URL || process.env.CARBON_SERVER || DEFAULT_MCP_URL;
   const token = process.env.CARBON_TOKEN || '';
   const root = process.cwd();
   const outDir = path.resolve(root, OUT_DIR);
