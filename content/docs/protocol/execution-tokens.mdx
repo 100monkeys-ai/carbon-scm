@@ -1,0 +1,12 @@
+---
+title: Scoped Execution Tokens & Agent Governance
+description: Minting short-lived, lane-scoped execution tokens for AEGIS, Zaru, and autonomous agent runs.
+---
+
+# Scoped Execution Tokens & Agent Governance
+
+When running autonomous agents across shared code trees and knowledge substrates, broad credentials increase blast radius. Carbon SCM supports **scoped execution tokens** (`tokens.mint_execution` / `tokens.revoke_execution`) bound to a specific execution, workspace, tree path, lane label, tool subset, and TTL.
+
+- **Least-Privilege Boundaries:** Restrict an agent run to one lane (`lane_label`), a subtree prefix (`tree_path`), and an explicit allowlist of MCP tools.
+- **Auditability & Revocation:** Every changeset records actor, lane, and execution provenance; tokens can be revoked immediately when a run finishes or is cancelled.
+- **Orchestration Integration:** Designed to pair cleanly with agent runtimes such as AEGIS and MCP proxies such as Zaru.

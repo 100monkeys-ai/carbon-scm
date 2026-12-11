@@ -10,6 +10,7 @@
     "primitives/cuts-and-archives",
     "primitives/git-phenotype",
     "protocol/mcp-tools",
+    "protocol/execution-tokens",
     "operations/self-hosting",
     "operations/seal-ci-verification",
     "licensing",

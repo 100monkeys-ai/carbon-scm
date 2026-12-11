@@ -1,0 +1,17 @@
+name: Verify Carbon SCM Phenotype & SEAL
+
+on:
+  push:
+    branches: [main]
+    tags: ["nn/**"]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check SEAL trailers on latest commit
+        run: |
+          git log -n 1 --format="%B" | grep -E "Carbon-(Changeset|Tree-Revision|Seal|Manifest):"
