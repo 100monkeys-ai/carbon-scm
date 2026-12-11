@@ -1,0 +1,12 @@
+---
+title: Remote Symbol, AST & Search Queries Without Clones
+description: Inspecting files, symbols, syntax trees, and cross-links over MCP before applying surgical patches.
+---
+
+# Remote Symbol, AST & Search Queries Without Clones
+
+Agents do not need a local checkout to locate definitions, inspect syntax structure, or find references before editing a code tree:
+
+- **Search & Grep (`trees.grep`, `symbols.search`, `references.list`):** Locate exact strings, regex patterns, symbol definitions, and call sites directly across a tree revision or live lane.
+- **Syntax Inspection (`asts.get`):** Inspect parsed syntax nodes for source files when verifying structural edits.
+- **Targeted Patching (`trees.apply_patch`):** Apply surgical text replacements (`op: "patch"`), create or overwrite text files (`op: "upsert"` with `content_text`), or move/remove entries (`op: "move"`, `op: "remove"`) in one atomic call.

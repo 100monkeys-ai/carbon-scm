@@ -10,9 +10,12 @@
     "primitives/cuts-and-archives",
     "primitives/git-phenotype",
     "protocol/mcp-tools",
+    "protocol/remote-inspection",
     "protocol/execution-tokens",
     "operations/self-hosting",
     "operations/seal-ci-verification",
+    "operations/spec-code-drift",
+    "ecosystem",
     "licensing",
     "quickstart"
   ]

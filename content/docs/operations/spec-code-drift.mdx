@@ -1,0 +1,12 @@
+---
+title: Spec-to-Code Drift & Symbol Governance
+description: Keeping architecture prose, ADRs, and governed code seams aligned across multi-agent edits.
+---
+
+# Spec-to-Code Drift & Symbol Governance
+
+When multiple agents or engineers patch code trees and documentation concurrently, implementation signatures and governing ADRs or specification pages can drift apart. Carbon SCM supports **advisory seam and symbol drift checks** alongside deterministic text replay.
+
+- **Text & Patch Replay Truth:** Patch operations (`old_string` / `new_string` or `content_text`) are validated deterministically against the composed view so non-AST formats (such as JSON, CSS, or HTML) behave consistently.
+- **Seam & Symbol Visibility:** Teams can inspect governed seams and symbol signatures alongside lane diffs to spot where a lane adds, removes, or changes a symbol signature without updating governing documentation.
+- **Governance Over Speed:** Drift checks surface advisory signals before landing while preserving explicit human or policy approvals.
