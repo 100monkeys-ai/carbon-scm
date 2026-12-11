@@ -1,0 +1,13 @@
+# Projected at build time from the carbon-scm workspace's spec pages by
+# scripts/sync-spec.mjs (ADR-0001 D3); never committed.
+/content/spec/*.md
+/content/spec/meta.json
+
+# Dependencies and build outputs
+node_modules/
+.next/
+.open-next/
+.source/
+.wrangler/
+next-env.d.ts
+*.tsbuildinfo

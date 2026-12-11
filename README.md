@@ -16,5 +16,6 @@ Git was built for human branches, local clones, and file-level diffs. Carbon SCM
 
 - `src/app/` — Landing page (`/`), `/manifesto`, `/primitives`, `/spec`, `/protocol`, `/licensing`, `/quickstart`, and Fumadocs layout/theme.
 - `src/components/` — Interactive architecture proofs (`RecordLaneCutProof`, `SplitLicenseMatrix`, `CloudBridgeBanner`).
-- `content/docs/` — Fumadocs MDX/Markdown pages for primitives, specification chapters (0–11), protocol/MCP reference, licensing, and quickstart.
-- `scripts/sync-spec.mjs` — Build-time sync helper projecting normative specification chapters from the `spec/` pages of the `carbon-scm` workspace (`9cdb44d4-8f08-4972-9482-2f1b895ee432`) on instance `100monkeys-ai`.
+- `content/docs/` — Fumadocs MDX pages for primitives, protocol/MCP reference, licensing, and quickstart.
+- `content/spec/` — The specification collection served under `/spec`. Only `seal-verification.mdx` is committed; every other file (`index.md`, the chapters 0–11 and their parts, `meta.json`) is generated and git-ignored.
+- `scripts/sync-spec.mjs` — Build-time projection (ADR-0001 D3) of the 17 `spec` pages of the `carbon-scm` workspace (`9cdb44d4-8f08-4972-9482-2f1b895ee432`) on instance `100monkeys-ai` into `content/spec/*.md`, read over MCP from `CARBON_MCP_URL` (default `https://100monkeys-ai.carbonforge.dev/api/mcp`) with the read-only `CARBON_TOKEN`. Run `npm run sync-spec` before `typecheck` or a build; it exits non-zero and writes nothing if any page cannot be read.
