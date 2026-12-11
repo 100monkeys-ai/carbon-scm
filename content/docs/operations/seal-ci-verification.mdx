@@ -1,0 +1,14 @@
+---
+title: Verifying Carbon-Seal & Carbon-Manifest Trailers
+description: Verify cryptographic seal chains, snapshot manifests, and rendered Git commit trailers in CI/CD.
+---
+
+# Verifying Carbon-Seal & Carbon-Manifest Trailers
+
+Because **SEAL** (`Apache 2.0`) uses permissive licensing with a patent grant, any CI/CD runner, compliance check, or security scanner can verify provenance without AGPLv3 obligations.
+
+## What to Check in CI
+
+1. **Changeset & Tree Chain (`chain.verify`):** Confirm revision seal hashes and predecessor links back to genesis.
+2. **Archive Consistency (`archives.verify`):** Re-render and verify that the Git archive commits, tree SHA-1s, and `nn/<cut>` tags match cached state (`identical`).
+3. **Commit Trailers:** Inspect `Carbon-Changeset`, `Carbon-Tree-Revision`, `Carbon-Seal`, and `Carbon-Manifest` trailers on commits pushed to Git remotes.

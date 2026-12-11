@@ -5,9 +5,13 @@
     "manifesto",
     "primitives/record",
     "primitives/lanes",
+    "primitives/lanes-governance",
     "primitives/cuts",
+    "primitives/cuts-and-archives",
     "primitives/git-phenotype",
     "protocol/mcp-tools",
+    "operations/self-hosting",
+    "operations/seal-ci-verification",
     "licensing",
     "quickstart"
   ]

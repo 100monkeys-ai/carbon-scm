@@ -1,0 +1,22 @@
+---
+title: Self-Hosting Carbon SCM Core (AGPLv3)
+description: Deploy a self-hosted Carbon SCM core server with Postgres backing, scoped MCP tokens, and Git archive rendering.
+---
+
+# Self-Hosting Carbon SCM Core (AGPLv3)
+
+Carbon SCM Core is licensed under **AGPLv3 + Commercial Dual-License**, keeping the core relational engine open source forever while enabling self-hosted internal agent fleets and enterprise deployments.
+
+## Local & Container Bring-Up
+
+```bash
+docker compose up -d postgres
+npm install
+npm run sync-spec
+npm run build
+```
+
+## Production & Managed Cloud Options
+
+- **Self-Hosted Core:** Run your own relational store, lane composer, cut engine, and Git phenotype archive renderer with full control over retention, network boundaries, and custom landing rules.
+- **Managed Cloud ([Carbon Forge](https://carbonforge.dev)):** Use hosted multi-tenant workspaces, live derived static documentation sites, and automated spec-to-AST drift gates without operating infrastructure yourself.
