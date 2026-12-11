@@ -43,7 +43,6 @@ export const SPEC_SOURCE = {
     'spec/conformance',
     'spec/conformance-2',
     'spec/sources',
-    'spec/draft-2-extensions',
     'spec/license',
   ],
   /** Hand-written pages of the collection, committed in the tree, listed after the chapters. */
