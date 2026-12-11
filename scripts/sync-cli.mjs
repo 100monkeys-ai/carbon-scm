@@ -18,7 +18,10 @@
  *   content/docs/cli/*            the guide, links rewritten to /docs/cli/<page>
  *   content/docs/api/*            the API reference, one page per tool family
  *   public/api/carbon-mcp-api.json            the catalog, byte for byte
- *   public/api/carbon-mcp-api-<version>.json  the same, when it carries an api_version
+ *   public/api/carbon-mcp-api-<version>.json  the same, when it carries an api_version,
+ *                               and the catalog of every release cut vX.Y.Z, read
+ *                               at that cut (ADR-0004 D5, D6: one file in the tree,
+ *                               each released version sealed by its cut)
  *
  * A tool is marked as part of the Carbon SCM specification when chapter 8's
  * role table names it; that chapter is read from content/spec/, so run
@@ -185,7 +188,7 @@ function toolSection(tool, roles) {
 
 const yaml = (s) => JSON.stringify(s);
 
-export function apiPages(catalog, roles) {
+export function apiPages(catalog, roles, released = []) {
   const families = new Map();
   for (const t of catalog.tools) {
     const f = familyOf(t.name);
@@ -208,6 +211,9 @@ export function apiPages(catalog, roles) {
     '',
     `- **Version:** ${version}`,
     `- **Catalog:** [\`/api/carbon-mcp-api.json\`](/api/carbon-mcp-api.json) (\`${FORMAT}\`), \`catalog_sha256\` \`${catalog.catalog_sha256}\``,
+    released.length
+      ? `- **Released versions:** ${released.map((r) => `[${r.version}](/api/carbon-mcp-api-${r.version}.json)`).join(', ')}, each the catalog its release cut \`vX.Y.Z\` sealed.`
+      : '- **Released versions:** none yet. Each release cut `vX.Y.Z` will be served at `/api/carbon-mcp-api-X.Y.Z.json`.',
     `- **Source:** [\`api/catalog.json\`](${MIRROR}/blob/main/api/catalog.json) in \`repos/carbon-cli\`, captured with \`carbon api catalog\`; see [The API catalog](/docs/cli/api-catalog) for its canonical form and hash.`,
     `- **Tools:** ${catalog.tools.length}. ${inSpec} are defined by the [Carbon SCM specification](/spec/identity-tokens-and-reach) (chapter 8 assigns each a role) and are what any conforming server serves. The rest are Carbon Forge's own (pages, atoms, search, knowledge graph and more).`,
     '',
@@ -284,7 +290,48 @@ async function toolName(client, want) {
   );
 }
 
-async function entries(client, tools, prefix) {
+export const RELEASE_CUT = /^v(\d+\.\d+\.\d+)$/;
+
+/** Every cut of the workspace, newest first. */
+async function allCuts(client, tools) {
+  const out = [];
+  let offset = 0;
+  for (;;) {
+    const r = await withRetries('cuts.list', () =>
+      client.callTool(tools['cuts.list'], {
+        offset,
+        limit: 200,
+        workspace: SPEC_SOURCE.workspace,
+        instance: SPEC_SOURCE.instance,
+      }),
+    );
+    out.push(...(r.cuts ?? []));
+    if (r.next_offset == null) return out;
+    offset = r.next_offset;
+  }
+}
+
+/** The catalog each release cut sealed: [{ version, bytes }]. A release cut whose catalog is missing, broken, or of another version fails the sync. */
+export async function releasedCatalogs(client, tools, pattern = RELEASE_CUT) {
+  const out = [];
+  for (const cut of await allCuts(client, tools)) {
+    const m = pattern.exec(cut.name ?? '');
+    if (!m) continue;
+    const { entries: es } = await entries(client, tools, 'api/', { snapshot_id: cut.snapshot_id });
+    const e = es.find((x) => x.path === CLI_SOURCE.catalog);
+    if (!e) throw new Error(`release cut ${cut.name} holds no ${CLI_SOURCE.catalog}`);
+    const bytes = await blob(client, tools, e);
+    const catalog = JSON.parse(bytes.toString('utf8'));
+    checkCatalog(catalog);
+    if (pattern === RELEASE_CUT && catalog.api_version !== m[1]) {
+      throw new Error(`release cut ${cut.name} holds a catalog of api_version ${catalog.api_version}, not ${m[1]} (ADR-0004 D4)`);
+    }
+    out.push({ version: m[1], bytes, sha: catalog.catalog_sha256 });
+  }
+  return out;
+}
+
+async function entries(client, tools, prefix, at = {}) {
   const out = [];
   let offset = 0;
   for (;;) {
@@ -292,7 +339,7 @@ async function entries(client, tools, prefix) {
       client.callTool(tools['trees.get'], {
         path_or_id: CLI_SOURCE.tree,
         path_prefix: prefix.replace(/\/$/, ''),
-        ...(process.env.CARBON_CLI_LANE ? { lane: process.env.CARBON_CLI_LANE } : {}),
+        ...(at.snapshot_id ? at : process.env.CARBON_CLI_LANE ? { lane: process.env.CARBON_CLI_LANE } : {}),
         offset,
         limit: 500,
         workspace: SPEC_SOURCE.workspace,
@@ -343,7 +390,7 @@ async function main() {
   console.log(`sync-cli: reading ${CLI_SOURCE.tree} from ${new URL(url).host}${token ? '' : ' (no CARBON_TOKEN set)'}`);
   const client = new McpClient(url, token);
   await withRetries('initialize', () => client.initialize());
-  const tools = await withRetries('tools/list', () => toolName(client, ['trees.get', 'blobs.get']));
+  const tools = await withRetries('tools/list', () => toolName(client, ['trees.get', 'blobs.get', 'cuts.list']));
 
   const docs = await entries(client, tools, CLI_SOURCE.docs);
   const api = await entries(client, tools, 'api/');
@@ -352,6 +399,8 @@ async function main() {
   const catBytes = await blob(client, tools, catEntry);
   const catalog = JSON.parse(catBytes.toString('utf8'));
   checkCatalog(catalog);
+
+  const released = await releasedCatalogs(client, tools);
 
   const guide = [];
   let meta = null;
@@ -370,10 +419,13 @@ async function main() {
 
   const writes = [
     ...guide.map((g) => ({ target: `content/docs/cli/${g.file}`, content: g.content })),
-    ...apiPages(catalog, roles).map((f) => ({ target: `content/docs/api/${f.file}`, content: f.content })),
+    ...apiPages(catalog, roles, released).map((f) => ({ target: `content/docs/api/${f.file}`, content: f.content })),
     { target: 'public/api/carbon-mcp-api.json', content: catBytes },
   ];
-  if (catalog.api_version) writes.push({ target: `public/api/carbon-mcp-api-${catalog.api_version}.json`, content: catBytes });
+  for (const r of released) writes.push({ target: `public/api/carbon-mcp-api-${r.version}.json`, content: r.bytes });
+  if (catalog.api_version && !released.some((r) => r.version === catalog.api_version)) {
+    writes.push({ target: `public/api/carbon-mcp-api-${catalog.api_version}.json`, content: catBytes });
+  }
 
   // Everything was read and checked: only now is anything written.
   for (const dir of ['content/docs/cli', 'content/docs/api']) await fs.rm(path.join(root, dir), { recursive: true, force: true });
@@ -385,7 +437,7 @@ async function main() {
     total += Buffer.byteLength(w.content);
   }
   console.log(
-    `sync-cli: ${process.env.CARBON_CLI_LANE ? `lane ${process.env.CARBON_CLI_LANE}` : `trunk revision ${docs.revision}`}; ${guide.length - 1} guide pages, ${catalog.tools.length} tools (${[...roles.keys()].filter((n) => catalog.tools.some((t) => t.name === n)).length} in the specification), catalog ${catalog.catalog_sha256.slice(0, 12)}; wrote ${writes.length} files, ${total} bytes`,
+    `sync-cli: ${released.length} released catalog(s); ${process.env.CARBON_CLI_LANE ? `lane ${process.env.CARBON_CLI_LANE}` : `trunk revision ${docs.revision}`}; ${guide.length - 1} guide pages, ${catalog.tools.length} tools (${[...roles.keys()].filter((n) => catalog.tools.some((t) => t.name === n)).length} in the specification), catalog ${catalog.catalog_sha256.slice(0, 12)}; wrote ${writes.length} files, ${total} bytes`,
   );
 }
 
