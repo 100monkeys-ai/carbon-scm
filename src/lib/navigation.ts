@@ -9,6 +9,7 @@ export const TOP_NAV_LINKS: NavLinkItem[] = [
   { label: 'Primitives', href: '/docs/primitives/record' },
   { label: 'Specification', href: '/spec' },
   { label: 'Protocol & MCP', href: '/docs/protocol/mcp-tools' },
+  { label: 'Ecosystem', href: '/ecosystem' },
   { label: 'Licensing', href: '/docs/licensing' },
   { label: 'Quickstart', href: '/docs/quickstart' },
   { label: 'Carbon Forge Cloud', href: 'https://carbonforge.dev', external: true },
