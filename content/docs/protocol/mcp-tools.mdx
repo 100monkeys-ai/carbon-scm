@@ -1,0 +1,16 @@
+---
+title: MCP Tooling & Execution Tokens
+description: How agents read, patch, compose lanes, cut snapshots, and render Git archives over MCP under scoped execution tokens.
+---
+
+# MCP Tooling & Execution Tokens
+
+Carbon SCM exposes relational operations as structured MCP calls so agents never have to clone full repositories or parse raw Git state manually.
+
+## Core Tool Groups
+
+- **Record & Trees (`trees.get`, `trees.apply_patch`, `pages.apply_patch`, `atoms.apply_patch`, `changesets.apply`):** Inspect files, apply targeted patches or text upserts, and commit atomic multi-entity changesets.
+- **Lanes & Governance (`lanes.create`, `lanes.diff`, `lanes.conflicts`, `lanes.resolve`, `lanes.approve`, `lanes.land`):** Isolate agent edits, inspect conflicts against trunk, enforce `.landing-rules`, and land changesets atomically.
+- **Cuts & Snapshots (`snapshots.cut`, `snapshots.materialize`, `snapshots.revert`, `cuts.notes`):** Seal workspace-wide snapshots (`nn-snap/2`) and inspect or roll back across cuts.
+- **Git Phenotype (`archives.render`, `archives.verify`, `archives.push`):** Render deterministic Git commits and `nn/<cut>` tags with SEAL provenance trailers.
+- **Scoped Execution (`tokens.mint_execution`, `tokens.revoke_execution`):** Issue short-lived, lane- and path-scoped execution tokens for agent runs.

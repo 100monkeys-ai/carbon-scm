@@ -1,0 +1,12 @@
+---
+title: SEAL Provenance & Verification
+description: Canonical JSON digests, seal chains, and independent verification for Carbon-Seal and Carbon-Manifest trailers.
+---
+
+# SEAL Provenance & Verification
+
+The **SEAL** provenance format (`Apache 2.0`) binds changesets, tree revisions, and snapshot manifests to cryptographic digests and signatures so downstream consumers can verify integrity independently.
+
+- **Canonical Digests:** Deterministic SHA-256 hashes over canonicalized payloads (`nn-seal/1` and `nn-seal/2`).
+- **Chain Verification (`chain.verify`):** Walks revision chains and changeset links back to genesis or the first unsealed revision.
+- **Git Trailers:** Rendered Git commits carry `Carbon-Changeset`, `Carbon-Tree-Revision`, `Carbon-Seal`, and `Carbon-Manifest` trailers for auditability inside standard Git workflows.
