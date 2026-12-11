@@ -1,27 +1,103 @@
----
-title: Carbon SCM — Relational Source Control for Concurrent Agents
-description: Replace local clones and merge queues with a single relational record of code, knowledge, and cryptographic intent — rendering compatible Git commits as a phenotype.
----
+export const ECOSYSTEM_LINKS = {
+  carbonScmSite: 'https://carbon-scm.com',
+  carbonForgeCloud: 'https://carbonforge.dev',
+  aegisDocs: 'https://docs.100monkeys.ai',
+  zaruSite: 'https://myzaru.com',
+  specWorkspaceIndex: 'https://100monkeys-ai.carbonforge.dev/carbon-scm/p/spec',
+} as const;
 
-# Git was built for human branches. Carbon SCM is built for a thousand concurrent agents.
+export interface CorePrimitive {
+  slug: string;
+  title: string;
+  subtitle: string;
+  replaces: string;
+  description: string;
+  keyMcpTools: string[];
+}
 
-Replace cloned repositories, stale forks, and serialized merge queues with a single relational record of code, knowledge, and cryptographic intent — while rendering byte-for-byte compatible Git commits for your existing CI/CD.
+export const CORE_PRIMITIVES: CorePrimitive[] = [
+  {
+    slug: 'record',
+    title: 'The Record, Not a Repository',
+    subtitle: 'trees.* · pages.* · atoms.* · blobs.*',
+    replaces: 'git clone',
+    description:
+      'Code trees, content-addressed blobs, ADRs, documentation and symbol graphs live in one relational, transactional record. Agents read and patch it through calls; nobody clones.',
+    keyMcpTools: ['trees.get', 'trees.apply_patch', 'trees.grep', 'symbols.search'],
+  },
+  {
+    slug: 'lanes',
+    title: 'Lanes, Not Branches',
+    subtitle: 'lanes.*',
+    replaces: 'git branch + merge queue',
+    description:
+      'Live patch overlays composed fresh against the current trunk on every read. No forked trees, no drift, and a conflict fails closed before landing instead of becoming a merge.',
+    keyMcpTools: ['lanes.create', 'lanes.conflicts', 'lanes.approve', 'lanes.land'],
+  },
+  {
+    slug: 'cuts',
+    title: 'Cuts, Not Tags',
+    subtitle: 'snapshots.* · cuts.*',
+    replaces: 'git tag',
+    description:
+      'Atomic, sealed snapshots of a whole workspace — trunk plus every open lane — at one instant. Every downstream consumer materializes the same hashes from a cut.',
+    keyMcpTools: ['snapshots.cut', 'snapshots.materialize', 'cuts.notes', 'snapshots.revert'],
+  },
+  {
+    slug: 'git-phenotype',
+    title: 'Git as a Phenotype',
+    subtitle: 'archives.*',
+    replaces: 'git push',
+    description:
+      'Git objects are rendered from the record byte-for-byte deterministically, with Carbon-Seal and Carbon-Manifest trailers, and pushed to GitHub or GitLab when a cut is made.',
+    keyMcpTools: ['archives.render', 'archives.verify', 'archives.push', 'archives.deploy_status'],
+  },
+];
 
-- **Read the Specification:** `/spec`
-- **Self-Host Core (AGPLv3):** `/quickstart`
-- **Managed Enterprise Cloud:** [Carbon Forge](https://carbonforge.dev)
+export interface LicensingTier {
+  id: string;
+  layer: string;
+  license: string;
+  components: string;
+  summary: string;
+  guarantees: string[];
+}
 
-## Four Primitives. One Holographic Substrate.
-
-1. **The Record, Not a Repository:** Code trees, blobs, pages, atoms, and AST/semantic graphs live together in one relational database. Agents read and patch via MCP/API calls with zero `git clone` overhead.
-2. **Lanes, Not Branches:** Live patch overlays composed fresh on every read over trunk — eliminating merge conflicts, stale forks, and global locks across thousands of concurrent agents.
-3. **Cuts, Not Tags:** Atomic, cryptographically sealed snapshots (`nn-snap/2`) of an entire workspace — trunk plus active lanes — at a single instant.
-4. **Git as a Phenotype:** Byte-for-byte deterministic Git objects and trailers (`Carbon-Seal`, `Carbon-Manifest`, `Carbon-Changeset`, `Carbon-Tree-Revision`) pushed to GitHub or GitLab with zero CI/CD changes.
-
-## Split-Licensing Architecture
-
-- **SEAL (`Apache 2.0`):** Provenance format, manifest digests, and verification libraries (`Carbon-Seal`, `Carbon-Manifest`, `.carbon/perspective.json`).
-- **Client SDKs, CLI & MCP Adapters (`Apache 2.0`):** Zero copyleft risk for commercial or proprietary agent stacks.
-- **Carbon SCM Core Engine (`AGPLv3 + Commercial Dual-License`):** Self-hostable relational server engine open source forever, with commercial licenses for proprietary embedding.
-
-*Open source forever. Built to outlive any vendor—including us.*
+export const SPLIT_LICENSING_TIERS: LicensingTier[] = [
+  {
+    id: 'specification',
+    layer: 'Specification',
+    license: 'CC BY 4.0 + Apache 2.0 + Patent Licence',
+    components: 'Normative specification chapters 0–11 · test vectors',
+    summary: 'An open specification: the text under CC BY 4.0, its code samples and test vectors under Apache 2.0, and a royalty-free patent licence to implement it.',
+    guarantees: [
+      'Anyone may implement it, royalty-free',
+      'Patent licence with defensive termination',
+      'No trademark rights beyond truthfully describing an implementation',
+    ],
+  },
+  {
+    id: 'seal',
+    layer: 'Provenance format',
+    license: 'Apache 2.0',
+    components: 'SEAL · Carbon-Seal · Carbon-Manifest · .carbon/perspective.json',
+    summary: 'The seal format, manifest digests and verification libraries, so any CI runner or security tool can verify provenance.',
+    guarantees: ['Explicit patent grant', 'Offline verification', 'No copyleft obligations'],
+  },
+  {
+    id: 'clients',
+    layer: 'Clients & adapters',
+    license: 'Apache 2.0',
+    components: 'SDKs · CLI · MCP adapters',
+    summary: 'Embed Carbon SCM clients in any open-source or proprietary agent stack.',
+    guarantees: ['Zero copyleft risk', 'Commercial use permitted', 'Patent protection'],
+  },
+  {
+    id: 'core',
+    layer: 'Core engine',
+    license: 'AGPLv3 + Commercial',
+    components: 'Relational engine · lane composer · cut engine · Git archive renderer',
+    summary: 'Self-host the full engine free forever under AGPLv3, or license it commercially for proprietary embedding.',
+    guarantees: ['Open source forever', 'No closed SaaS enclosure', 'Commercial dual-license available'],
+  },
+];

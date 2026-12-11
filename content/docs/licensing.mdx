@@ -1,37 +1,11 @@
-import fs from 'node:fs';
-import path from 'node:path';
+---
+title: Split Licensing
+description: An open specification (CC BY 4.0, Apache 2.0 code and test vectors, royalty-free patent licence); Apache 2.0 for SEAL and client adapters; AGPLv3 plus a commercial dual-license for the core engine.
+---
 
-/**
- * Build-time sync script for carbon-scm.com (Fumadocs).
- * Pulls normative specification chapters from the `spec` workspace
- * (`b24f8973-3751-4da3-b0d0-8decefdcbf2b`) on instance `main`.
- */
-export const SPEC_SOURCE = {
-  instance: 'main',
-  workspaceId: 'b24f8973-3751-4da3-b0d0-8decefdcbf2b',
-  indexPath: 'carbon-scm',
-  chapters: [
-    'carbon-scm/data-model',
-    'carbon-scm/content-addressing-and-seal',
-    'carbon-scm/trees-and-revisions',
-    'carbon-scm/changesets-and-trunk',
-    'carbon-scm/lanes',
-    'carbon-scm/lanes-2',
-    'carbon-scm/cuts-and-snapshots',
-    'carbon-scm/git-archive',
-    'carbon-scm/identity-tokens-and-reach',
-    'carbon-scm/hooks',
-    'carbon-scm/conformance',
-    'carbon-scm/conformance-2',
-    'carbon-scm/sources',
-    'carbon-scm/draft-2-extensions',
-  ],
-};
+<SplitLicenseMatrix />
 
-const outDir = path.resolve(process.cwd(), 'content/docs/spec');
-fs.mkdirSync(outDir, { recursive: true });
-fs.writeFileSync(
-  path.join(outDir, '_manifest.json'),
-  JSON.stringify({ syncedAt: new Date().toISOString(), source: SPEC_SOURCE }, null, 2) + '\n'
-);
-console.log(`Wrote spec manifest for ${SPEC_SOURCE.chapters.length} chapters to ${outDir}`);
+- **Specification (`CC BY 4.0` + `Apache 2.0` + patent licence):** the normative specification chapters (0–11) are an open specification (ADR-0005). The text is licensed under CC BY 4.0; its code samples and test vectors under Apache 2.0. It carries a royalty-free patent licence to implement it, with defensive termination, and grants no trademark rights beyond truthfully describing an implementation.
+- **SEAL (`Apache 2.0`):** the provenance format, manifest digests and verification libraries (`Carbon-Seal`, `Carbon-Manifest`, `.carbon/perspective.json`).
+- **Client SDKs, CLI & MCP adapters (`Apache 2.0`):** no copyleft obligations for commercial or proprietary agent stacks.
+- **Carbon SCM Core Engine (`AGPLv3 + Commercial Dual-License`):** the self-hostable relational engine, open source forever, with commercial licenses for proprietary embedding.

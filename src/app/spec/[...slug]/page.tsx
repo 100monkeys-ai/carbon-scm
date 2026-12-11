@@ -29,7 +29,7 @@ export default async function SpecPage(props: {
 }
 
 export async function generateStaticParams() {
-  return specSource.generateParams();
+  return specSource.generateParams().filter((params) => params.slug.length > 0);
 }
 
 export async function generateMetadata(props: {

@@ -24,6 +24,12 @@ const LICENSES = [
   },
 ];
 
+const PRIMITIVES = CORE_PRIMITIVES.map((primitive) => ({
+  href: `/docs/primitives/${primitive.slug}`,
+  title: primitive.title,
+  body: primitive.description,
+}));
+
 export default function HomePage() {
   return (
     <main className="mx-auto max-w-6xl px-6 py-12 space-y-16">

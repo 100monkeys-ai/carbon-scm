@@ -1,5 +1,5 @@
 import { loader } from 'fumadocs-core/source';
-import { docs, spec } from 'fumadocs:collections/server';
+import { docs, spec } from '@/.source';
 
 export const source = loader({
   baseUrl: '/docs',

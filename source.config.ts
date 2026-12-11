@@ -1,13 +1,11 @@
-{
-  "name": "carbon-scm-site",
-  "main": ".open-next/worker.js",
-  "compatibility_date": "2026-10-22",
-  "compatibility_flags": ["nodejs_compat"],
-  "assets": {
-    "directory": ".open-next/assets",
-    "binding": "ASSETS"
-  },
-  "observability": {
-    "enabled": true
-  }
-}
+import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
+
+export const docs = defineDocs({
+  dir: 'content/docs',
+});
+
+export const spec = defineDocs({
+  dir: 'content/spec',
+});
+
+export default defineConfig();

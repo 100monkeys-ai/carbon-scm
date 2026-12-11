@@ -6,7 +6,7 @@ import { ECOSYSTEM_LINKS } from '@/lib/carbon-scm';
 export const metadata: Metadata = {
   title: 'Normative Specification Hub (RFC 2119)',
   description:
-    'Canonical Carbon SCM and SEAL provenance specification synchronized from the spec workspace.',
+    'Canonical Carbon SCM and SEAL provenance specification synchronized from the carbon-scm workspace.',
 };
 
 const SPEC_CHAPTERS = [
@@ -31,7 +31,10 @@ export default function SpecHubPage() {
           Carbon SCM &amp; SEAL Specification
         </h1>
         <p className="max-w-3xl text-lg leading-relaxed text-zinc-300">
-          Authored in the canonical <code className="text-emerald-300">spec</code> workspace (<code className="text-emerald-300">b24f8973-3751-4da3-b0d0-8decefdcbf2b</code>) on instance <code className="text-emerald-300">main</code> and synchronized via <code className="text-emerald-300">npm run sync-spec</code>.
+          Authored in the <code className="text-emerald-300">carbon-scm</code> workspace (<code className="text-emerald-300">9cdb44d4-8f08-4972-9482-2f1b895ee432</code>) on instance <code className="text-emerald-300">100monkeys-ai</code> under <code className="text-emerald-300">spec/</code> and synchronized via <code className="text-emerald-300">npm run sync-spec</code>.
+        </p>
+        <p className="max-w-3xl text-sm leading-relaxed text-zinc-400">
+          An open specification: the text is licensed under CC BY 4.0, its code samples and test vectors under Apache 2.0, with a royalty-free patent licence to implement it (defensive termination). No trademark rights are granted beyond truthfully describing an implementation.
         </p>
         <div className="flex flex-wrap gap-3 pt-1">
           <Link href="/spec/seal-verification" className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-emerald-400">
@@ -49,7 +52,7 @@ export default function SpecHubPage() {
             <h2 className="text-lg font-semibold text-white">{chapter.title}</h2>
             <p className="text-sm leading-relaxed text-zinc-300">{chapter.summary}</p>
             <p className="font-mono text-xs text-zinc-400">
-              Source path: <code className="text-emerald-300">carbon-scm/{chapter.slug}</code>
+              Source path: <code className="text-emerald-300">spec/{chapter.slug}</code>
             </p>
           </div>
         ))}
