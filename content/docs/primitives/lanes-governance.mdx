@@ -1,0 +1,12 @@
+---
+title: Lanes Deep Dive & Conflict Resolution
+description: Live lane composition, conflict detection, explicit resolution rows, and governed landing rules.
+---
+
+# Lanes Deep Dive & Conflict Resolution
+
+Lanes let concurrent agents patch code and documentation in isolation while reading composed state against the current trunk.
+
+- **Create & Patch:** Open a lane (`lanes.create`) and pass `lane` to patch tools (`trees.apply_patch`, `pages.apply_patch`, `atoms.apply_patch`) or `changesets.apply`.
+- **Inspect & Resolve:** Check `lanes.diff` and `lanes.conflicts`; resolve collisions via `lanes.resolve` (preserving prior patch history) or drop a patch via `lanes.drop_patch`.
+- **Approve & Land:** Satisfy `.landing-rules` via `lanes.approve` and land atomically via `lanes.land`.

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader, SiteFooter } from '@/components/SiteChrome';
+import { GitPhenotypeVerifier } from '@/components/GitPhenotypeVerifier';
 import { ECOSYSTEM_LINKS } from '@/lib/carbon-scm';
 
 export const metadata: Metadata = {
@@ -48,6 +49,8 @@ export default function ProtocolPage() {
           Client SDKs, CLI tools, and MCP adapters are licensed under <strong className="text-white">Apache 2.0</strong> so commercial and open-source agent harnesses—including AEGIS and Zaru—can read and patch Carbon SCM with zero copyleft risk.
         </p>
       </section>
+
+      <GitPhenotypeVerifier />
 
       <section className="grid gap-4 md:grid-cols-2">
         {TOOL_GROUPS.map((item) => (

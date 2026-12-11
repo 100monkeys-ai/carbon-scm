@@ -1,0 +1,12 @@
+---
+title: Cuts, Snapshots & Git Archive Rendering
+description: Sealing workspace cuts, generating cut notes, forward-only reverts, and pushing deterministic Git archives.
+---
+
+# Cuts, Snapshots & Git Archive Rendering
+
+A snapshot (`snapshots.cut`) captures every entity's revision and open lane patch state in a sealed `nn-snap/2` manifest bound to a permanent cut name.
+
+- **Notes & Materialization:** Inspect changesets between cuts via `cuts.notes` and materialize exact revisions via `snapshots.materialize`.
+- **Forward-Only Revert:** `snapshots.revert` emits a new sealed changeset restoring target entities to a prior cut.
+- **Git Phenotype Push:** Render with `archives.render`, verify with `archives.verify`, configure remote with `archives.set_remote`, and push `main` + `nn/<cut>` tags with `archives.push`.

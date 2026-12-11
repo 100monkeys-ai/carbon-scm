@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader, SiteFooter } from '@/components/SiteChrome';
 import { LiveSubstrateProof } from '@/components/LiveSubstrateProof';
+import { LaneConflictInspector } from '@/components/LaneConflictInspector';
+import { GitPhenotypeVerifier } from '@/components/GitPhenotypeVerifier';
 import { CORE_PRIMITIVES } from '@/lib/carbon-scm';
 
 export const metadata: Metadata = {
@@ -28,6 +30,10 @@ export default function PrimitivesPage() {
       </section>
 
       <LiveSubstrateProof />
+
+      <LaneConflictInspector />
+
+      <GitPhenotypeVerifier />
 
       <section className="grid gap-5 md:grid-cols-2">
         {CORE_PRIMITIVES.map((primitive) => (
