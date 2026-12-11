@@ -1,0 +1,92 @@
+import type { Metadata } from 'next';
+import { SiteProvider } from '@/components/SiteProvider';
+import { RecordLaneCutProof } from '@/components/RecordLaneCutProof';
+import { SplitLicenseMatrix } from '@/components/SplitLicenseMatrix';
+import { CORE_PRIMITIVES, ECOSYSTEM_LINKS } from '@/lib/carbon-scm';
+
+export const metadata: Metadata = {
+  title: 'Carbon SCM — Relational Source Control for Concurrent AI Agents',
+  description:
+    'The commit is a call. The record is the store. Git is a phenotype. Open-source specification hub and portal for Carbon SCM.',
+};
+
+export default function HomePage() {
+  return (
+    <SiteProvider>
+      <main className="max-w-6xl mx-auto px-6 py-12 space-y-14">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
+          <div className="font-mono font-bold text-base">carbon-scm.com</div>
+          <nav className="flex flex-wrap gap-5 text-sm">
+            <a href="/manifesto" className="hover:underline">Manifesto</a>
+            <a href="/primitives" className="hover:underline">Primitives</a>
+            <a href="/spec" className="hover:underline">Specification</a>
+            <a href="/protocol" className="hover:underline">Protocol &amp; MCP</a>
+            <a href="/licensing" className="hover:underline">Licensing</a>
+            <a href={ECOSYSTEM_LINKS.carbonForgeCloud} className="underline font-medium">
+              Carbon Forge Cloud →
+            </a>
+          </nav>
+        </header>
+
+        <section className="space-y-5">
+          <p className="text-xs font-mono uppercase tracking-wider opacity-75">
+            RELATIONAL SOURCE CONTROL FOR CONCURRENT AGENTS
+          </p>
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tight max-w-4xl">
+            Git was built for human branches. Carbon SCM is built for concurrent agents.
+          </h1>
+          <p className="text-lg max-w-3xl leading-relaxed opacity-90">
+            Replace local clones and merge queues with a single relational record of code, knowledge, and cryptographic intent—while rendering byte-for-byte compatible Git commits as a derived phenotype.
+          </p>
+          <div className="flex flex-wrap gap-3 pt-2">
+            <a href="/spec" className="rounded-lg border px-4 py-2.5 text-sm font-semibold">
+              Read Specification (RFC 2119)
+            </a>
+            <a href="/quickstart" className="rounded-lg border px-4 py-2.5 text-sm font-medium">
+              Self-Host Core (AGPLv3)
+            </a>
+            <a href={ECOSYSTEM_LINKS.carbonForgeCloud} className="rounded-lg border px-4 py-2.5 text-sm font-medium">
+              Managed Cloud: carbonforge.dev →
+            </a>
+          </div>
+        </section>
+
+        <RecordLaneCutProof />
+
+        <section aria-label="Core Primitives" className="space-y-4">
+          <h2 className="text-2xl font-bold tracking-tight">Four Primitives. One Relational Record.</h2>
+          <div className="grid gap-4 md:grid-cols-2">
+            {CORE_PRIMITIVES.map((primitive) => (
+              <article key={primitive.slug} className="rounded-xl border p-5 space-y-2">
+                <div className="text-xs font-mono opacity-70">Replaces: {primitive.replaces}</div>
+                <h3 className="text-lg font-semibold">
+                  <a href={`/primitives/${primitive.slug}`} className="hover:underline">
+                    {primitive.title}
+                  </a>
+                </h3>
+                <p className="text-sm leading-relaxed">{primitive.description}</p>
+                <div className="pt-2 flex flex-wrap gap-2 text-xs font-mono">
+                  {primitive.keyMcpTools.map((tool) => (
+                    <span key={tool} className="rounded border px-2 py-0.5">{tool}</span>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <SplitLicenseMatrix />
+
+        <footer className="border-t pt-6 flex flex-wrap items-center justify-between gap-4 text-xs opacity-80">
+          <span>Open source forever. Built to outlive any vendor—including us.</span>
+          <div className="flex gap-4">
+            <a href="/spec" className="underline">Specification</a>
+            <a href="/protocol" className="underline">MCP Reference</a>
+            <a href="/licensing" className="underline">Licensing</a>
+            <a href={ECOSYSTEM_LINKS.carbonForgeCloud} className="underline">carbonforge.dev</a>
+          </div>
+        </footer>
+      </main>
+    </SiteProvider>
+  );
+}

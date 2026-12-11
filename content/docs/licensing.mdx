@@ -1,0 +1,37 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+/**
+ * Build-time sync script for carbon-scm.com (Fumadocs).
+ * Pulls normative specification chapters from the `spec` workspace
+ * (`b24f8973-3751-4da3-b0d0-8decefdcbf2b`) on instance `main`.
+ */
+export const SPEC_SOURCE = {
+  instance: 'main',
+  workspaceId: 'b24f8973-3751-4da3-b0d0-8decefdcbf2b',
+  indexPath: 'carbon-scm',
+  chapters: [
+    'carbon-scm/data-model',
+    'carbon-scm/content-addressing-and-seal',
+    'carbon-scm/trees-and-revisions',
+    'carbon-scm/changesets-and-trunk',
+    'carbon-scm/lanes',
+    'carbon-scm/lanes-2',
+    'carbon-scm/cuts-and-snapshots',
+    'carbon-scm/git-archive',
+    'carbon-scm/identity-tokens-and-reach',
+    'carbon-scm/hooks',
+    'carbon-scm/conformance',
+    'carbon-scm/conformance-2',
+    'carbon-scm/sources',
+    'carbon-scm/draft-2-extensions',
+  ],
+};
+
+const outDir = path.resolve(process.cwd(), 'content/docs/spec');
+fs.mkdirSync(outDir, { recursive: true });
+fs.writeFileSync(
+  path.join(outDir, '_manifest.json'),
+  JSON.stringify({ syncedAt: new Date().toISOString(), source: SPEC_SOURCE }, null, 2) + '\n'
+);
+console.log(`Wrote spec manifest for ${SPEC_SOURCE.chapters.length} chapters to ${outDir}`);

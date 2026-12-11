@@ -1,0 +1,24 @@
+# Carbon SCM (`carbon-scm.com`)
+
+Open-source home, normative specification hub, and developer portal for **Carbon SCM** — the relational source control engine powering [Carbon Forge](https://carbonforge.dev).
+
+## Core Thesis
+
+- **The Record, Not a Repository:** Code trees, blobs, pages, atoms, and semantic graphs in one relational store.
+- **Lanes, Not Branches:** Phase-shifted patch overlays composed fresh against trunk on every read.
+- **Cuts, Not Tags:** Atomic, cryptographically sealed snapshots of an entire workspace at a single instant.
+- **Git as a Phenotype:** Byte-for-byte deterministic Git commit and tag rendering (`Carbon-Seal`, `Carbon-Manifest`, `Carbon-Changeset`, `Carbon-Tree-Revision`) for zero-friction GitHub/GitLab and CI/CD compatibility.
+
+## Split-Licensing Architecture
+
+1. **SEAL (`Apache 2.0`):** Cryptographic provenance format, manifest digests, and verification libraries.
+2. **Client SDKs, CLI & MCP Adapters (`Apache 2.0`):** Zero copyleft risk for commercial or proprietary agent stacks.
+3. **Carbon SCM Core Engine (`AGPLv3 + Commercial Dual-License`):** Self-hostable relational server engine open source forever, with commercial licenses available for proprietary embedding.
+
+## Local Development
+
+```bash
+npm install
+npm run dev
+npm run build
+```
