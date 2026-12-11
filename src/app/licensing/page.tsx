@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 import { SiteHeader, SiteFooter } from '@/components/SiteChrome';
 import { SplitLicenseMatrix } from '@/components/SplitLicenseMatrix';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Split Licensing & Governance',
   description:
     'An open specification (CC BY 4.0, Apache 2.0 code and test vectors, royalty-free patent licence); Apache 2.0 for SEAL and client/MCP adapters; AGPLv3 + Commercial Dual-License for the Carbon SCM Core Engine.',
-};
+  path: '/licensing',
+});
 
 export default function LicensingPage() {
   return (

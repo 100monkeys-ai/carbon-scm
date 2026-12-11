@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 import { SiteHeader, SiteFooter } from '@/components/SiteChrome';
 import { CutSnapshotTimeline } from '@/components/CutSnapshotTimeline';
 import { ECOSYSTEM_LINKS } from '@/lib/carbon-scm';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Ecosystem — Carbon SCM, Carbon Forge, AEGIS & Zaru',
   description:
     'How open-source Carbon SCM connects with Carbon Forge cloud workspaces, AEGIS orchestration, and Zaru MCP routing.',
-};
+  path: '/ecosystem',
+});
 
 const ECOSYSTEM_CARDS = [
   {

@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 import Link from 'next/link';
 import { SiteHeader, SiteFooter } from '@/components/SiteChrome';
 import { ECOSYSTEM_LINKS } from '@/lib/carbon-scm';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'The Post-Clone Manifesto',
   description:
     'Why local clones, human branches, and merge queues fail under concurrent AI agents.',
-};
+  path: '/manifesto',
+});
 
 export default function ManifestoPage() {
   return (

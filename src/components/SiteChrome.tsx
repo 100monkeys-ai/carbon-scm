@@ -1,16 +1,17 @@
 import Link from 'next/link';
 import { TOP_NAV_LINKS } from '@/lib/navigation';
-import { ECOSYSTEM_LINKS } from '@/lib/carbon-scm';
+import { ECOSYSTEM_LINKS, RECORD_LINKS } from '@/lib/carbon-scm';
 
 export function SiteHeader() {
   return (
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/80 pb-5">
       <div className="flex items-center gap-3">
-        <Link href="/" className="font-mono text-base font-bold tracking-tight text-white">
-          carbon-scm.com
+        <Link href="/" aria-label="Carbon SCM home" className="flex items-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/carbon-logo-dark.svg" alt="Carbon SCM" width={112} height={29} className="h-7 w-auto" />
         </Link>
         <span className="rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-xs text-emerald-300 ring-1 ring-emerald-500/30">
-          Fumadocs · Spec v1.0
+          Open standard · Spec v1.0
         </span>
       </div>
       <nav className="flex flex-wrap items-center gap-5 text-sm text-zinc-300">
@@ -39,12 +40,20 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-zinc-800/80 pt-6 text-xs text-zinc-400">
-      <span>Open source forever. Built to outlive any vendor—including us.</span>
+      <span>
+        Open source forever. Built in the open, on Carbon:{' '}
+        <a href={RECORD_LINKS.home} target="_blank" rel="noreferrer" className="text-zinc-300 hover:text-white">
+          browse the record ↗
+        </a>
+      </span>
       <div className="flex flex-wrap items-center gap-4">
         <Link href="/manifesto" className="hover:text-zinc-200">Manifesto</Link>
         <Link href="/primitives" className="hover:text-zinc-200">Primitives</Link>
         <Link href="/spec" className="hover:text-zinc-200">Specification</Link>
-        <Link href="/protocol" className="hover:text-zinc-200">Protocol &amp; MCP</Link>
+        <Link href="/docs/cli" className="hover:text-zinc-200">CLI</Link>
+        <Link href="/docs/api" className="hover:text-zinc-200">MCP API</Link>
+        <Link href="/docs/scion" className="hover:text-zinc-200">Carbon and Scion</Link>
+        <Link href="/brand" className="hover:text-zinc-200">Brand</Link>
         <Link href="/licensing" className="hover:text-zinc-200">Licensing</Link>
         <Link href="/quickstart" className="hover:text-zinc-200">Quickstart</Link>
         <a href={ECOSYSTEM_LINKS.carbonForgeCloud} target="_blank" rel="noreferrer" className="hover:text-zinc-200">

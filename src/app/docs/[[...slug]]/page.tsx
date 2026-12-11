@@ -7,6 +7,7 @@ import {
   DocsTitle,
 } from 'fumadocs-ui/page';
 import { source } from '@/lib/source';
+import { pageMetadata } from '@/lib/metadata';
 import { RecordLaneCutProof } from '@/components/RecordLaneCutProof';
 import { SplitLicenseMatrix } from '@/components/SplitLicenseMatrix';
 
@@ -47,8 +48,9 @@ export async function generateMetadata(props: {
   const page = source.getPage(params.slug);
   if (!page) notFound();
 
-  return {
+  return pageMetadata({
     title: page.data.title,
     description: page.data.description,
-  };
+    path: page.url,
+  });
 }

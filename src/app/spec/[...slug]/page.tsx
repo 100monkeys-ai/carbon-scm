@@ -7,6 +7,7 @@ import {
   DocsTitle,
 } from 'fumadocs-ui/page';
 import { specSource } from '@/lib/source';
+import { pageMetadata } from '@/lib/metadata';
 
 export default async function SpecPage(props: {
   params: Promise<{ slug?: string[] }>;
@@ -39,8 +40,9 @@ export async function generateMetadata(props: {
   const page = specSource.getPage(params.slug);
   if (!page) notFound();
 
-  return {
+  return pageMetadata({
     title: `${page.data.title} — Spec`,
     description: page.data.description,
-  };
+    path: page.url,
+  });
 }

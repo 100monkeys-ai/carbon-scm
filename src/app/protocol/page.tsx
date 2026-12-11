@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 import Link from 'next/link';
 import { SiteHeader, SiteFooter } from '@/components/SiteChrome';
 import { GitPhenotypeVerifier } from '@/components/GitPhenotypeVerifier';
 import { ECOSYSTEM_LINKS } from '@/lib/carbon-scm';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Protocol, CLI & MCP Reference',
   description:
     'Model Context Protocol (MCP) tool groups, scoped execution tokens, and integration with AEGIS and Zaru.',
-};
+  path: '/protocol',
+});
 
 const TOOL_GROUPS = [
   {

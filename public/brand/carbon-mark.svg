@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="Carbon SCM">
+  <title>Carbon SCM</title>
+  <path d="M50.00 8.00 L86.37 29.00 L86.37 71.00 L50.00 92.00 L13.63 71.00 L13.63 29.00 Z" fill="#10b981" stroke="#10b981" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M69.92 61.50 L50.00 73.00 L30.08 61.50 L30.08 38.50 L50.00 27.00 L69.92 38.50" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="50" cy="50" r="6.5" fill="#ffffff"/>
+</svg>

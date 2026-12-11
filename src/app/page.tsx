@@ -1,7 +1,9 @@
 import Link from 'next/link';
-import { LiveSubstrateProof } from '@/components/LiveSubstrateProof';
-import { GitVsCarbonComparison } from '@/components/GitVsCarbonComparison';
-import { CORE_PRIMITIVES, ECOSYSTEM_LINKS } from '@/lib/carbon-scm';
+import { AgentRaceDemo } from '@/components/AgentRaceDemo';
+import { GitToCarbon } from '@/components/GitToCarbon';
+import { PhenotypeProof } from '@/components/PhenotypeProof';
+import { SiteHeader, SiteFooter } from '@/components/SiteChrome';
+import { CORE_PRIMITIVES, RECORD_LINKS } from '@/lib/carbon-scm';
 
 const LICENSES = [
   {
@@ -32,71 +34,110 @@ const PRIMITIVES = CORE_PRIMITIVES.map((primitive) => ({
 
 export default function HomePage() {
   return (
-    <main className="mx-auto max-w-6xl px-6 py-12 space-y-16">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/80 pb-5">
-        <div className="flex items-center gap-3">
-          <span className="font-mono text-base font-bold tracking-tight text-white">
-            carbon-scm.com
-          </span>
-          <span className="rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-xs text-emerald-300 ring-1 ring-emerald-500/30">
-            Fumadocs · Spec v1.0
-          </span>
-        </div>
-        <nav className="flex flex-wrap items-center gap-5 text-sm text-zinc-300">
-          <Link href="/manifesto" className="hover:text-white">Manifesto</Link>
-          <Link href="/primitives" className="hover:text-white">Primitives</Link>
-          <Link href="/spec" className="hover:text-white">Specification</Link>
-          <Link href="/protocol" className="hover:text-white">Protocol &amp; MCP</Link>
-          <Link href="/ecosystem" className="hover:text-white">Ecosystem</Link>
-          <Link href="/licensing" className="hover:text-white">Licensing</Link>
-          <a
-            href="https://carbonforge.dev"
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-md border border-zinc-700 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-emerald-400 hover:text-white"
-          >
-            Cloud: Carbon Forge →
-          </a>
-        </nav>
-      </header>
+    <main className="mx-auto max-w-6xl space-y-20 px-6 py-12">
+      <SiteHeader />
 
       <section className="space-y-6">
         <p className="font-mono text-xs uppercase tracking-widest text-emerald-400">
-          Relational Source Control for Concurrent AI Agents
+          An open standard for source control built for agents
         </p>
-        <h1 className="max-w-4xl text-4xl font-bold tracking-tight text-white sm:text-5xl">
-          Git was built for human branches. Carbon SCM is built for concurrent agents.
+        <h1 className="max-w-4xl text-4xl font-bold tracking-tight text-white sm:text-6xl">
+          Git was built for people. Carbon is built for agents.
         </h1>
         <p className="max-w-3xl text-lg leading-relaxed text-zinc-300">
-          Replace local clones, stale branches, and merge queues with a single relational record of code, knowledge, and cryptographic intent—while rendering byte-for-byte compatible Git commits as a derived phenotype.
+          No clones, no branches that rot, no races for main. Agents change one record on the server, over MCP. Every
+          landing carries its intent, conflicts come back named instead of as markers in a file, and every cut renders
+          an ordinary git commit that anyone can verify offline.
+        </p>
+        <p className="font-mono text-sm text-zinc-400">
+          The commit is a call. The record is the store. Git is a phenotype.
         </p>
         <div className="flex flex-wrap items-center gap-4 pt-2">
-          <Link
-            href="/spec"
+          <a
+            href="#side-by-side"
             className="rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-emerald-400"
           >
-            Read the Specification
-          </Link>
+            See it side by side ↓
+          </a>
           <Link
             href="/quickstart"
             className="rounded-lg border border-zinc-700 bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white hover:border-zinc-500"
           >
             Quickstart with the CLI
           </Link>
-          <a
-            href={ECOSYSTEM_LINKS.carbonForgeCloud}
-            target="_blank"
-            rel="noreferrer"
-            className="text-sm font-medium text-emerald-400 hover:text-emerald-300"
-          >
-            Managed enterprise cloud on Carbon Forge →
-          </a>
+          <Link href="/spec" className="text-sm font-medium text-emerald-400 hover:text-emerald-300">
+            Read the specification →
+          </Link>
         </div>
+        <p className="text-sm text-zinc-400">
+          We build Carbon with Carbon. This site, the CLI and the specification live in a{' '}
+          <a href={RECORD_LINKS.home} target="_blank" rel="noreferrer" className="text-emerald-400 hover:text-emerald-300">
+            public Carbon workspace
+          </a>
+          : read the{' '}
+          <a href={RECORD_LINKS.cliTree} target="_blank" rel="noreferrer" className="text-emerald-400 hover:text-emerald-300">
+            CLI&apos;s code tree
+          </a>
+          , this{' '}
+          <a href={RECORD_LINKS.siteTree} target="_blank" rel="noreferrer" className="text-emerald-400 hover:text-emerald-300">
+            site&apos;s
+          </a>
+          , and the{' '}
+          <a href={RECORD_LINKS.adrs} target="_blank" rel="noreferrer" className="text-emerald-400 hover:text-emerald-300">
+            decisions behind them
+          </a>
+          .
+        </p>
       </section>
 
-      <LiveSubstrateProof />
+      <div id="side-by-side" className="scroll-mt-8">
+        <AgentRaceDemo />
+      </div>
 
-      <GitVsCarbonComparison />
+      <GitToCarbon />
+
+      <PhenotypeProof />
+
+      <section aria-label="Carbon and Anthropic's Scion" className="grid gap-6 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 md:grid-cols-[1.2fr_1fr]">
+        <div className="space-y-4">
+          <p className="font-mono text-xs uppercase tracking-widest text-emerald-400">Why now</p>
+          <h2 className="text-2xl font-bold tracking-tight text-white">
+            Anthropic rebuilt source control in-house. Carbon makes that kind of design an open standard.
+          </h2>
+          <p className="leading-relaxed text-zinc-300">
+            In October 2026 Anthropic described replacing git for its monorepo with Scion, after merges grew from about
+            2,500 a day to over 30,000. Its root cause: git assumes &ldquo;every clone is a complete, self-contained
+            repository.&rdquo; Anthropic says Scion is not offered for general use and shared its thinking instead. Carbon
+            SCM is a specification anyone can implement, with an open-source CLI.
+          </p>
+          <div className="flex flex-wrap gap-4 text-sm">
+            <Link href="/docs/scion" className="font-medium text-emerald-400 hover:text-emerald-300">
+              Carbon and Scion, principle by principle →
+            </Link>
+            <a
+              href="https://www.anthropic.com/research/redesigning-source-control"
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-zinc-300 hover:text-white"
+            >
+              Read Anthropic&apos;s announcement ↗
+            </a>
+          </div>
+          <p className="text-xs text-zinc-500">Not affiliated with Anthropic. The figures are Anthropic&apos;s, about Anthropic.</p>
+        </div>
+        <ul className="space-y-3 self-center">
+          {[
+            ['“Clients are always online.”', 'Every carbon command is a call to the server. There is nothing to clone.'],
+            ['“Commits must be cheap, incremental, and lock-free.”', 'A changeset writes only what it names, with no merge queue.'],
+            ['“The working copy is optional, and sparse by design.”', 'carbon materialize writes only the files a build asks for.'],
+          ].map(([q, a]) => (
+            <li key={q} className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4">
+              <p className="text-sm font-semibold text-white">{q}</p>
+              <p className="mt-1 text-sm text-zinc-400">{a}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="grid gap-5 md:grid-cols-2">
         {PRIMITIVES.map((item) => (
@@ -135,15 +176,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-zinc-800/80 pt-6 text-xs text-zinc-400">
-        <span>Open source forever. Built to outlive any vendor—including us.</span>
-        <div className="flex items-center gap-4">
-          <Link href="/licensing" className="hover:text-zinc-200">Licensing &amp; FAQ</Link>
-          <a href={ECOSYSTEM_LINKS.carbonForgeCloud} target="_blank" rel="noreferrer" className="hover:text-zinc-200">
-            Carbon Forge Cloud
-          </a>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }

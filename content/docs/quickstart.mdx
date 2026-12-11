@@ -12,12 +12,19 @@ Carbon SCM server has been published yet ([Implementations](/docs/operations/imp
 
 ## 1. Install carbon
 
-No binary release is published yet, so build it with Rust 1.85 or later:
+With Rust 1.85 or later:
 
 ```sh
-cargo install --locked --git https://github.com/100monkeys-ai/carbon-cli
+cargo install --locked carbon-scm-cli
 carbon --version
 ```
+
+The crate is `carbon-scm-cli`; the command is `carbon`. Binaries for Linux, macOS
+and Windows are on [GitHub Releases](https://github.com/100monkeys-ai/carbon-cli/releases)
+([Install](/docs/cli/install)).
+
+> **No release is published yet.** Until the first, `1.0.0`, build from the mirror:
+> `cargo install --locked --git https://github.com/100monkeys-ai/carbon-cli`.
 
 ## 2. Connect to your server
 

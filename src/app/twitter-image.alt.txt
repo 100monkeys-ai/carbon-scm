@@ -1,0 +1,1 @@
+Carbon SCM: source control for AI agents. An open standard. The commit is a call. The record is the store. Git is a phenotype.

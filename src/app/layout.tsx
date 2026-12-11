@@ -1,16 +1,36 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from '@/lib/metadata';
 import type { ReactNode } from 'react';
 import { RootProvider } from 'fumadocs-ui/provider';
 import './globals.css';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://carbon-scm.com'),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Carbon SCM — Relational Source Control for Concurrent AI Agents',
+    default: SITE_TITLE,
     template: '%s · Carbon SCM',
   },
-  description:
-    'The commit is a call. The record is the store. Git is a phenotype. Open-source specification hub and developer portal for Carbon SCM.',
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    siteName: SITE_NAME,
+    locale: 'en_US',
+    url: '/',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#09090b',
+  colorScheme: 'dark',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

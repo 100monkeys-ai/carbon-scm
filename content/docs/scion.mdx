@@ -1,0 +1,115 @@
+---
+title: Carbon and Anthropic's Scion
+description: Anthropic rebuilt source control for agent-scale work and shared the design. Carbon SCM makes that kind of design an open standard anyone can implement. What Scion is, the principles it names, and where Carbon follows and differs.
+---
+
+On October 13, 2026, Anthropic published
+[Redesigning source control at Anthropic](https://www.anthropic.com/research/redesigning-source-control),
+an account of replacing git for its monorepo with an in-house system, **Scion**, and a
+review tool, **Antique**. It is the clearest public statement yet of the problem
+Carbon SCM exists to solve. Read the original first; this page summarises it and
+maps it onto Carbon.
+
+Carbon SCM and 100monkeys AI, Inc. are not affiliated with Anthropic. Every figure
+below is Anthropic's, about Anthropic, quoted from that article; none describes Carbon.
+
+## What happened at Anthropic
+
+Anthropic reports that merges to its monorepo grew from about 2,500 a day in May
+2026 to over 30,000 a day by September. The main branch's history is almost
+100 GB, a compressed working copy is over 25 GB, and CI checks code out about
+25 million times a day. Before Scion, the company ran several hundred internal git
+mirrors to keep up.
+
+A team of seven built Scion and Antique and migrated the monorepo off git in five
+months. Anthropic reports that Scion's infrastructure uses about 200 times less CPU
+and memory than the git mirroring it replaced, and that checkouts for CI and
+research jobs went from minutes to seconds.
+
+The root cause it names is one assumption git makes: **every clone is a complete,
+self-contained repository.** That is right for a person working offline. It is wrong
+when nearly every client is an agent or a job that is always online, wants one answer
+rather than a whole history, and writes in parallel with thousands of others.
+
+## Scion's design, briefly
+
+- **The server does the work.** Scion's servers answer history and blame, create
+  commits, and perform merges and rebases. The `scn` client keeps a bounded local
+  cache, lays out working files and watches the filesystem.
+- **The changeset is the unit of work.** A changeset is an entry in a write-ahead
+  log that stores only the files that changed, with content-addressed pointers to
+  blob storage. Everything else, such as blame indices and the commit graph, is
+  derived data.
+- **Sparse and virtual checkouts.** Clients fetch the trees and blobs they ask for,
+  when they ask.
+- **Few refs.** Main and release branches; other global refs are discouraged as a
+  scaling problem.
+- **Access control per directory**, and review rules in Antique that can tell a
+  comment-only change from a logic change.
+
+## Scion is not available, and that is the point
+
+Anthropic is explicit that Scion is not a product: "it's difficult to offer Scion in
+a form that would be broadly useful to other organizations," and "Scion is by no
+means a suitable replacement for git for general use." Instead, it chose to share
+its thinking so that git platforms and the open-source community can act on it.
+
+Most teams running agents will not build their own source control with a team of
+seven. **Carbon SCM is that thinking as an open standard**: a
+[specification](/spec) under CC BY 4.0 with a royalty-free patent licence, an
+[open-source CLI](/docs/cli), and a canonical [MCP API](/docs/api), so any server
+can implement it and any agent can speak it. It is developed in the open, in a
+[public Carbon workspace](https://100monkeys-ai.carbonforge.dev/carbon-scm/p/home).
+
+## Anthropic's principles, in Carbon
+
+Anthropic lists three principles for agent-scale source control. Carbon is built to
+the same three.
+
+| Principle, in Anthropic's words | In Carbon SCM |
+| --- | --- |
+| "Clients are always online." | Every read and write is a call to the server, over MCP. There is no clone and no local commit: `carbon patch` stores a change on a lane, and `carbon lane land` replays the lane onto the trunk as one changeset. History, diffs, blame, grep and symbol lookups are server calls. |
+| "Commits must be cheap, incremental, and lock-free." | A changeset writes only the entities it names, with no workspace-wide lock and no merge queue. Trees and blobs are content-addressed, so an unchanged file is never stored twice. Carbon does take a row lock per written entity, where Scion accepts changesets with no locking at all. |
+| "The working copy is optional, and sparse by design." | No call needs a working copy. When a build does need files on disk, `carbon materialize` writes exactly the entries asked for, each checked against its SHA-256, as disposable build input. |
+
+Three more of Scion's ideas carry over directly:
+
+- **The changeset is the unit of work.** In Carbon, a landing is one changeset with
+  an intent, all or nothing, sealed into a hash chain.
+- **Everything else is derived.** Carbon derives the file tree, blame, the syntax
+  index, cut notes and the git history from the record, and treats none of them as
+  the source.
+- **Few refs.** Carbon's record has no branch refs at all. A lane is a set of
+  patches over the trunk, and a cut is an immutable name for one sealed snapshot.
+
+## Where Carbon differs, on purpose
+
+- **An open standard, not one company's system.** Scion is built around one very
+  large monorepo and Anthropic's own infrastructure. Carbon is a specification with
+  many workspaces, each with its own trunk, for any team and any implementation.
+  Nothing here claims Scion's throughput.
+- **No text merges by the server.** Scion merges and rebases on the server, and
+  Anthropic chose post-merge testing over a global merge lock, accepting that
+  concurrent changes can conflict. Carbon never merges text by itself: a lane patch
+  that no longer applies is refused as a named conflict, with both intents, and the
+  answer is a resolution bound to the exact state of the trunk it answers.
+- **Git stays, as a phenotype.** Scion replaces git for Anthropic's monorepo. Carbon
+  keeps git as a projection: every cut renders to an ordinary git commit with
+  `Carbon-*` trailers that anyone can verify offline, pushed fast-forward only, so
+  GitHub, CI and every git tool keep working while the work lives in the record.
+- **Review is the record's.** Scion ships its own review tool. Carbon specifies the
+  gate and the approvals: a protected trunk moves only by a landing, and each
+  approval is recorded on the lane and bound to its exact state, whoever or
+  whatever does the reviewing.
+- **Code and prose in one record.** A lane can carry a code change in two
+  repositories and the documentation that explains it, and land all of it in one
+  changeset or none of it.
+
+## Read more
+
+- [Redesigning source control at Anthropic](https://www.anthropic.com/research/redesigning-source-control), Anthropic, October 13, 2026
+- [The Post-Clone Manifesto](/docs/manifesto)
+- [Lanes](/docs/primitives/lanes) and [Cuts](/docs/primitives/cuts)
+- [The Git phenotype](/docs/primitives/git-phenotype)
+- [Quickstart with the CLI](/docs/quickstart)
+- [Source control on the substrate](https://carbonforge.dev/docs/p/features/source-control-on-the-substrate), Carbon Forge's implementation of the same principles

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 import Link from 'next/link';
 import defaultMdxComponents from 'fumadocs-ui/mdx';
 import { DocsBody } from 'fumadocs-ui/page';
@@ -6,11 +7,12 @@ import { SiteHeader, SiteFooter } from '@/components/SiteChrome';
 import { ECOSYSTEM_LINKS } from '@/lib/carbon-scm';
 import { specSource } from '@/lib/source';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Normative Specification Hub (RFC 2119)',
   description:
     'Canonical Carbon SCM and SEAL provenance specification, projected at build time from the carbon-scm workspace.',
-};
+  path: '/spec',
+});
 
 export default function SpecHubPage() {
   // content/spec/index.md is the workspace's `spec` page, written by scripts/sync-spec.mjs.

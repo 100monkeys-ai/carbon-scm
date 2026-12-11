@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 import Link from 'next/link';
 import { SiteHeader, SiteFooter } from '@/components/SiteChrome';
 import { LiveSubstrateProof } from '@/components/LiveSubstrateProof';
@@ -6,11 +7,12 @@ import { LaneConflictInspector } from '@/components/LaneConflictInspector';
 import { GitPhenotypeVerifier } from '@/components/GitPhenotypeVerifier';
 import { CORE_PRIMITIVES } from '@/lib/carbon-scm';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Core Primitives — The Record, Lanes, Cuts & Git Phenotype',
   description:
     'Relational record, live patch lanes, sealed workspace cuts, and deterministic Git archive rendering.',
-};
+  path: '/primitives',
+});
 
 export default function PrimitivesPage() {
   return (

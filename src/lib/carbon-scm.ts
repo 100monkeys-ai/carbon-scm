@@ -6,6 +6,15 @@ export const ECOSYSTEM_LINKS = {
   specWorkspaceIndex: 'https://100monkeys-ai.carbonforge.dev/carbon-scm/p/spec',
 } as const;
 
+/** The public Carbon workspace this site, the CLI and the specification are developed in. */
+export const RECORD_LINKS = {
+  home: 'https://100monkeys-ai.carbonforge.dev/carbon-scm/p/home',
+  adrs: 'https://100monkeys-ai.carbonforge.dev/carbon-scm/p/adrs/readme',
+  cliTree: 'https://100monkeys-ai.carbonforge.dev/carbon-scm/files/repos/carbon-cli',
+  siteTree: 'https://100monkeys-ai.carbonforge.dev/carbon-scm/files/repos/carbon-scm-site',
+  spec: 'https://100monkeys-ai.carbonforge.dev/carbon-scm/p/spec',
+} as const;
+
 export interface CorePrimitive {
   slug: string;
   title: string;

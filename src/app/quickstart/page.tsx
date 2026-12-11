@@ -1,19 +1,21 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 import Link from 'next/link';
 import { SiteHeader, SiteFooter } from '@/components/SiteChrome';
 import { ECOSYSTEM_LINKS } from '@/lib/carbon-scm';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Quickstart — the carbon CLI',
   description:
     'Install the carbon CLI, connect it to a Carbon SCM server, and take one change from a lane to a sealed cut and a rendered Git commit.',
-};
+  path: '/quickstart',
+});
 
 const STEPS = [
   {
     title: 'Install carbon',
-    note: 'No binary release is published yet; build it with Rust 1.85 or later.',
-    code: `cargo install --locked --git https://github.com/100monkeys-ai/carbon-cli
+    note: 'With Rust 1.85 or later. The crate is carbon-scm-cli; the command is carbon. No release is published yet: until 1.0.0, install from the mirror with cargo install --locked --git https://github.com/100monkeys-ai/carbon-cli.',
+    code: `cargo install --locked carbon-scm-cli
 carbon --version`,
   },
   {
