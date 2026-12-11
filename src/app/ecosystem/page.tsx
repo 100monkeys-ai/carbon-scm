@@ -15,7 +15,7 @@ const ECOSYSTEM_CARDS = [
     license: 'Apache 2.0 (SEAL & SDKs/MCP) · AGPLv3 + Dual-License (Core Engine)',
     url: ECOSYSTEM_LINKS.carbonScmSite,
     summary:
-      'Open-source relational source control engine, normative specification hub, and deterministic Git archive renderer.',
+      'The open specification, the Apache-2.0 carbon CLI and SEAL verification, and the deterministic Git archive format.',
   },
   {
     name: 'Carbon Forge (carbonforge.dev)',
@@ -53,7 +53,7 @@ export default function EcosystemPage() {
           Open Core Substrate + Agent Orchestration &amp; Cloud
         </h1>
         <p className="max-w-3xl text-lg leading-relaxed text-zinc-300">
-          Carbon SCM works standalone as a self-hosted engine or alongside Carbon Forge workspaces, AEGIS execution workflows, and Zaru MCP governance.
+          Carbon SCM is an open specification. Carbon Forge implements it today, the carbon CLI speaks to any conforming server, and AEGIS and Zaru build on it.
         </p>
       </section>
 

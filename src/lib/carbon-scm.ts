@@ -97,7 +97,7 @@ export const SPLIT_LICENSING_TIERS: LicensingTier[] = [
     layer: 'Core engine',
     license: 'AGPLv3 + Commercial',
     components: 'Relational engine · lane composer · cut engine · Git archive renderer',
-    summary: 'Self-host the full engine free forever under AGPLv3, or license it commercially for proprietary embedding.',
-    guarantees: ['Open source forever', 'No closed SaaS enclosure', 'Commercial dual-license available'],
+    summary: 'The server engine is not yet published. When it is, its licence is AGPLv3, with commercial licences for proprietary embedding; until then Carbon Forge runs it.',
+    guarantees: ['Not yet published', 'AGPLv3 when published', 'Commercial dual-license'],
   },
 ];

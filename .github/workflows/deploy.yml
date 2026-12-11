@@ -1,10 +1,11 @@
 name: Deploy carbon-scm.com
 
 # main moves when Carbon pushes a cut's rendered phenotype, so every push
-# deploy is a sealed cut of repos/carbon-scm-site. The specification is not in
-# the tree: it is projected from the carbon-scm workspace's spec pages at build
-# time, so the daily schedule (and a manual dispatch) carries spec edits to the
-# site without a cut.
+# deploy is a sealed cut of repos/carbon-scm-site. The specification, the CLI
+# guide and the MCP API catalog are not in this tree: they are projected at
+# build time from the carbon-scm workspace's spec pages and from
+# repos/carbon-cli's trunk, so the daily schedule (and a manual dispatch)
+# carries their edits to the site without a cut.
 on:
   push:
     branches: [main]
@@ -35,8 +36,8 @@ jobs:
       - name: Install
         run: npm install --no-audit --no-fund
 
-      - name: Sync the specification from the carbon-scm workspace
-        run: npm run sync-spec
+      - name: Sync the specification, the CLI docs and the MCP API catalog from the record
+        run: npm run sync
         env:
           CARBON_TOKEN: ${{ secrets.CARBON_TOKEN }}
 

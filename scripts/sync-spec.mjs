@@ -376,7 +376,7 @@ export class McpClient {
   }
 }
 
-async function withRetries(label, fn) {
+export async function withRetries(label, fn) {
   let last;
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     try {

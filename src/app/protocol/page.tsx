@@ -70,14 +70,20 @@ export default function ProtocolPage() {
 
       <section className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-base font-semibold text-white">Full MCP &amp; Token Guide</h2>
+          <h2 className="text-base font-semibold text-white">Every tool, every argument</h2>
           <p className="text-sm text-zinc-300">
-            Read the MDX reference or inspect AEGIS and Zaru orchestration integrations.
+            The MCP API reference is generated from the canonical catalog; the catalog itself is one JSON document. The carbon CLI speaks the same tools.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Link href="/docs/protocol/mcp-tools" className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-emerald-400">
-            Open MDX Guide
+          <Link href="/docs/api" className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-emerald-400">
+            MCP API reference
+          </Link>
+          <a href="/api/carbon-mcp-api.json" className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-medium text-white hover:border-emerald-400">
+            Catalog JSON
+          </a>
+          <Link href="/docs/cli" className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-medium text-white hover:border-emerald-400">
+            carbon CLI
           </Link>
           <a href={ECOSYSTEM_LINKS.aegisDocs} target="_blank" rel="noreferrer" className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-medium text-white hover:border-emerald-400">
             AEGIS Docs →

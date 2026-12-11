@@ -19,8 +19,8 @@ const LICENSES = [
   {
     layer: 'Carbon SCM Core Engine',
     license: 'AGPLv3 + Commercial Dual-License',
-    scope: 'Self-hostable relational server engine, WAL engine, lane composer, cut engine & Git archive renderer',
-    note: 'Open source forever under AGPLv3 against closed-source SaaS clones; commercial licenses available for proprietary embedding.',
+    scope: 'The relational server engine: lane composer, cut engine & Git archive renderer. Not yet published.',
+    note: 'Its licence when published: AGPLv3, with commercial licences for proprietary embedding. Carbon Forge runs it today.',
   },
 ];
 
@@ -81,7 +81,7 @@ export default function HomePage() {
             href="/quickstart"
             className="rounded-lg border border-zinc-700 bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white hover:border-zinc-500"
           >
-            Self-Host Core (AGPLv3)
+            Quickstart with the CLI
           </Link>
           <a
             href={ECOSYSTEM_LINKS.carbonForgeCloud}

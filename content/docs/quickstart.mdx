@@ -1,25 +1,76 @@
 ---
-title: Quickstart — Self-Host Core & Connect MCP
-description: Start the self-hostable Carbon SCM core engine or connect an MCP client and Carbon Forge workspace.
+title: Quickstart
+description: Install the carbon CLI, connect it to a Carbon SCM server, and take one change from a lane to a sealed cut and a rendered Git commit.
 ---
 
-# Quickstart
+Carbon SCM has no clone and no working copy. You read the record, send explicit
+changes to a lane, land the lane, and cut a sealed snapshot that renders as an
+ordinary Git commit. The [`carbon` CLI](/docs/cli) does each step in one command.
 
-Get a local Carbon SCM / Fumadocs portal running or connect an agent harness over MCP.
+Today the server is [Carbon Forge](https://carbonforge.dev). No self-hostable
+Carbon SCM server has been published yet ([Implementations](/docs/operations/implementations)).
 
-## 1. Run the Portal Locally
+## 1. Install carbon
 
-```bash
-npm install
-npm run sync-spec
-npm run dev
+No binary release is published yet, so build it with Rust 1.85 or later:
+
+```sh
+cargo install --locked --git https://github.com/100monkeys-ai/carbon-cli
+carbon --version
 ```
 
-## 2. Work Remotely via MCP Tools
+## 2. Connect to your server
 
-- Inspect workspace files and trees: `files.list`, `trees.get`, `trees.grep`, `symbols.search`.
-- Apply direct text patches or file upserts: `trees.apply_patch` (`op: "patch"` or `op: "upsert"` with `content_text`).
-- Isolate multi-agent work on lanes: `lanes.create`, `lanes.diff`, `lanes.conflicts`, `lanes.land`.
-- Seal releases and render Git archives: `snapshots.cut`, `archives.render`, `archives.push`.
+Create an API token in your Carbon Forge instance's settings, then:
 
-For managed enterprise hosting, multi-tenant governance, and hosted documentation publishing, see [Carbon Forge](https://carbonforge.dev).
+```sh
+carbon auth login                                  # paste the token: hidden, checked, stored in the OS keychain
+carbon config set server <instance>.carbonforge.dev
+carbon config set workspace <workspace-uuid>
+carbon version --server                            # the client's and the server's API versions
+carbon ground                                      # orientation for the workspace
+```
+
+The token never goes on a command line and `carbon` never prints it. In CI, set
+`CARBON_TOKEN` instead ([Authentication](/docs/cli/authentication)).
+
+## 3. Read the record
+
+```sh
+carbon tree get -t repos/app
+carbon tree grep -t repos/app "fn main" -C 2
+```
+
+## 4. Change it on a lane, and land it
+
+```sh
+carbon lane create fix/readme
+carbon patch -t repos/app --lane fix/readme --intent "docs: fix a typo" \
+  --replace README.md --old "teh record" --new "the record"
+carbon lane diff fix/readme
+carbon materialize -t repos/app --lane fix/readme /tmp/app && (cd /tmp/app && make test)
+carbon lane land fix/readme --intent "docs: fix a typo"
+```
+
+`materialize` writes a verified, disposable copy for the build; nothing reads it
+back. See [Working with the record](/docs/cli/working-with-the-record).
+
+## 5. Cut, render and push
+
+For a tree whose Git archive has a remote:
+
+```sh
+carbon cut readme-fix
+carbon archive publish --cut readme-fix --wait repos/app
+```
+
+The cut seals the workspace; `publish` renders it as a commit on `main` with
+`Carbon-*` trailers and the tag `nn/readme-fix`, pushes it, and follows the
+GitHub Actions runs it starts. See [Shipping](/docs/cli/shipping).
+
+## 6. Connect an agent
+
+Agents use the same tools over MCP (Streamable HTTP). Point any MCP client at
+`https://<instance>.carbonforge.dev/api/mcp` with the header
+`Authorization: Bearer <token>`, and pass `workspace` on every call. Every tool
+and its arguments are in the [MCP API reference](/docs/api).

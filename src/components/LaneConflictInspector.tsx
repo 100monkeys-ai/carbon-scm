@@ -97,7 +97,7 @@ export function LaneConflictInspector() {
             Lane Composition &amp; Conflict Semantics
           </p>
           <h2 className="text-lg font-semibold text-white">
-            Live Read-Time Composition Against Trunk
+            Read-Time Composition Against Trunk (example)
           </h2>
         </div>
         <div className="flex flex-wrap gap-2">

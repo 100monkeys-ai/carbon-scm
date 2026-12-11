@@ -1,0 +1,28 @@
+---
+title: Implementations
+description: Which servers implement Carbon SCM today, and what a conforming server must do.
+---
+
+Carbon SCM is an open specification ([/spec](/spec)). A server conforms when it
+meets the requirements of [chapter 10, Conformance](/spec/conformance) and
+serves the tools chapter 8 assigns to each role.
+
+## Carbon Forge
+
+[Carbon Forge](https://carbonforge.dev) implements Carbon SCM today, at
+`https://<instance>.carbonforge.dev/api/mcp`. It also serves tools of its own
+(pages, atoms, search, the knowledge graph and more); the
+[MCP API reference](/docs/api) marks which tools the specification defines.
+
+## A self-hostable server
+
+No self-hostable Carbon SCM server has been published yet. Its licence, decided in
+ADR-0001, is AGPLv3, with commercial licences for proprietary embedding
+([Licensing](/docs/licensing)).
+
+## Clients
+
+The [`carbon` CLI](/docs/cli) (Apache 2.0) speaks to any conforming server and
+checks the server's `tools/list` before every typed command, so the server's
+schema, not the binary, is authoritative. `carbon api diff` compares a server
+with the published [catalog](/api/carbon-mcp-api.json).

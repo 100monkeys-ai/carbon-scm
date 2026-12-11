@@ -7,6 +7,8 @@ description: How agents read, patch, compose lanes, cut snapshots, and render Gi
 
 Carbon SCM exposes relational operations as structured MCP calls so agents never have to clone full repositories or parse raw Git state manually.
 
+The complete, generated reference for every tool and argument is the [MCP API reference](/docs/api), built from the canonical catalog [`/api/carbon-mcp-api.json`](/api/carbon-mcp-api.json). The [`carbon` CLI](/docs/cli) wraps the core verbs as commands and reaches any tool with `carbon call`.
+
 ## Core Tool Groups
 
 - **Record & Trees (`trees.get`, `trees.apply_patch`, `pages.apply_patch`, `atoms.apply_patch`, `changesets.apply`):** Inspect files, apply targeted patches or text upserts, and commit atomic multi-entity changesets.

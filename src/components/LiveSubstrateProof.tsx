@@ -12,7 +12,7 @@ export function LiveSubstrateProof() {
   const [landed, setLanded] = useState(false);
 
   return (
-    <section aria-label="Live substrate proof" className="grid gap-4 md:grid-cols-2">
+    <section aria-label="Substrate proof (interactive example)" className="grid gap-4 md:grid-cols-2">
       <div className="rounded-xl border border-zinc-800 bg-zinc-950/90 p-5 space-y-3">
         <p className="font-mono text-xs uppercase tracking-widest text-emerald-400">The record &amp; lanes</p>
         <p className="font-mono text-xs text-zinc-400">trunk@rev_412</p>

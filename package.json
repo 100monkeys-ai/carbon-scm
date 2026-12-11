@@ -11,7 +11,9 @@
     "typecheck": "fumadocs-mdx && tsc --noEmit",
     "sync-spec": "node scripts/sync-spec.mjs",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "sync-cli": "node scripts/sync-cli.mjs",
+    "sync": "npm run sync-spec && npm run sync-cli"
   },
   "dependencies": {
     "fumadocs-core": "^15.0.0",

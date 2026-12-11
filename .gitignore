@@ -3,6 +3,12 @@
 /content/spec/*.md
 /content/spec/meta.json
 
+# Projected at build time from repos/carbon-cli (docs/ and api/catalog.json)
+# by scripts/sync-cli.mjs; never committed.
+/content/docs/cli/
+/content/docs/api/
+/public/api/
+
 # Dependencies and build outputs
 node_modules/
 .next/

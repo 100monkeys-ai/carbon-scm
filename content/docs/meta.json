@@ -2,6 +2,7 @@
   "title": "Carbon SCM Documentation",
   "pages": [
     "index",
+    "quickstart",
     "manifesto",
     "primitives/record",
     "primitives/lanes",
@@ -12,11 +13,12 @@
     "protocol/mcp-tools",
     "protocol/remote-inspection",
     "protocol/execution-tokens",
-    "operations/self-hosting",
+    "cli",
+    "api",
+    "operations/implementations",
     "operations/seal-ci-verification",
     "operations/spec-code-drift",
     "ecosystem",
-    "licensing",
-    "quickstart"
+    "licensing"
   ]
 }
