@@ -1,0 +1,12 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --cf-accent: #10b981;
+  --cf-surface: #09090b;
+}
+
+html {
+  scroll-behavior: smooth;
+}

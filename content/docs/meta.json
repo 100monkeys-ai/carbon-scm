@@ -1,0 +1,14 @@
+{
+  "title": "Carbon SCM Documentation",
+  "pages": [
+    "index",
+    "manifesto",
+    "primitives/record",
+    "primitives/lanes",
+    "primitives/cuts",
+    "primitives/git-phenotype",
+    "protocol/mcp-tools",
+    "licensing",
+    "quickstart"
+  ]
+}
