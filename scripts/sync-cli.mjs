@@ -19,9 +19,10 @@
  *   content/docs/api/*            the API reference, one page per tool family
  *   public/api/carbon-mcp-api.json            the catalog, byte for byte
  *   public/api/carbon-mcp-api-<version>.json  the same, when it carries an api_version,
- *                               and the catalog of every release cut vX.Y.Z, read
- *                               at that cut (ADR-0004 D5, D6: one file in the tree,
- *                               each released version sealed by its cut)
+ *                               and the catalog of every Carbon MCP API version a
+ *                               release cut carries, read at the newest such cut
+ *                               (ADR-0004 D5, D6: one file in the tree; the CLI's
+ *                               version and the API version are separate)
  *
  * A tool is marked as part of the Carbon SCM specification when chapter 8's
  * role table names it; that chapter is read from content/spec/, so run
@@ -212,8 +213,8 @@ export function apiPages(catalog, roles, released = []) {
     `- **Version:** ${version}`,
     `- **Catalog:** [\`/api/carbon-mcp-api.json\`](/api/carbon-mcp-api.json) (\`${FORMAT}\`), \`catalog_sha256\` \`${catalog.catalog_sha256}\``,
     released.length
-      ? `- **Released versions:** ${released.map((r) => `[${r.version}](/api/carbon-mcp-api-${r.version}.json)`).join(', ')}, each the catalog its release cut \`vX.Y.Z\` sealed.`
-      : '- **Released versions:** none yet. Each release cut `vX.Y.Z` will be served at `/api/carbon-mcp-api-X.Y.Z.json`.',
+      ? `- **Released versions:** ${released.map((r) => `[${r.version}](/api/carbon-mcp-api-${r.version}.json)`).join(', ')}, each the catalog the newest CLI release cut carrying it sealed.`
+      : '- **Released versions:** none yet. Each Carbon MCP API version a CLI release carries will be served at `/api/carbon-mcp-api-X.Y.Z.json`.',
     `- **Source:** [\`api/catalog.json\`](${MIRROR}/blob/main/api/catalog.json) in \`repos/carbon-cli\`, captured with \`carbon api catalog\`; see [The API catalog](/docs/cli/api-catalog) for its canonical form and hash.`,
     `- **Tools:** ${catalog.tools.length}. ${inSpec} are defined by the [Carbon SCM specification](/spec/identity-tokens-and-reach) (chapter 8 assigns each a role) and are what any conforming server serves. The rest are Carbon Forge's own (pages, atoms, search, knowledge graph and more).`,
     '',
@@ -311,24 +312,36 @@ async function allCuts(client, tools) {
   }
 }
 
-/** The catalog each release cut sealed: [{ version, bytes }]. A release cut whose catalog is missing, broken, or of another version fails the sync. */
+/**
+ * The catalog of every Carbon MCP API version a release cut carries:
+ * [{ version, bytes }], one per api_version, read at the newest release cut
+ * that carries it. The CLI's version (the cut's name) and the API version are
+ * separate (ADR-0004 D4, revised), so many release cuts may carry one API
+ * version; they must agree on its hash. A release cut whose catalog is missing
+ * or broken fails the sync.
+ */
 export async function releasedCatalogs(client, tools, pattern = RELEASE_CUT) {
-  const out = [];
+  const byVersion = new Map();
   for (const cut of await allCuts(client, tools)) {
-    const m = pattern.exec(cut.name ?? '');
-    if (!m) continue;
+    if (!pattern.exec(cut.name ?? '')) continue;
     const { entries: es } = await entries(client, tools, 'api/', { snapshot_id: cut.snapshot_id });
     const e = es.find((x) => x.path === CLI_SOURCE.catalog);
     if (!e) throw new Error(`release cut ${cut.name} holds no ${CLI_SOURCE.catalog}`);
     const bytes = await blob(client, tools, e);
     const catalog = JSON.parse(bytes.toString('utf8'));
     checkCatalog(catalog);
-    if (pattern === RELEASE_CUT && catalog.api_version !== m[1]) {
-      throw new Error(`release cut ${cut.name} holds a catalog of api_version ${catalog.api_version}, not ${m[1]} (ADR-0004 D4)`);
+    const version = catalog.api_version;
+    if (!version) continue;
+    const seen = byVersion.get(version);
+    if (!seen) {
+      byVersion.set(version, { version, bytes, sha: catalog.catalog_sha256, cut: cut.name });
+    } else if (seen.sha !== catalog.catalog_sha256) {
+      throw new Error(
+        `release cuts ${seen.cut} and ${cut.name} both carry Carbon MCP API ${version} with different catalogs; an API change needs a new API version`,
+      );
     }
-    out.push({ version: m[1], bytes, sha: catalog.catalog_sha256 });
   }
-  return out;
+  return [...byVersion.values()];
 }
 
 async function entries(client, tools, prefix, at = {}) {

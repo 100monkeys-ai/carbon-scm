@@ -19,10 +19,9 @@ const STEPS = [
 carbon --version`,
   },
   {
-    title: 'Connect to your server',
-    note: 'Create an API token in your Carbon Forge instance’s settings. The token goes to the OS keychain; carbon never prints it.',
+    title: 'Sign in',
+    note: 'Sign in through your browser: no token to create or copy. The sign-in goes to the OS keychain and renews itself. Tick Apex on the consent page to reach every instance you belong to.',
     code: `carbon auth login
-carbon config set server <instance>.carbonforge.dev
 carbon config set workspace <workspace-uuid>
 carbon version --server`,
   },

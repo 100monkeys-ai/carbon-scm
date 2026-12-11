@@ -26,20 +26,21 @@ and Windows are on [GitHub Releases](https://github.com/100monkeys-ai/carbon-cli
 > **No release is published yet.** Until the first, `1.0.0`, build from the mirror:
 > `cargo install --locked --git https://github.com/100monkeys-ai/carbon-cli`.
 
-## 2. Connect to your server
-
-Create an API token in your Carbon Forge instance's settings, then:
+## 2. Sign in
 
 ```sh
-carbon auth login                                  # paste the token: hidden, checked, stored in the OS keychain
-carbon config set server <instance>.carbonforge.dev
+carbon auth login                                  # opens your browser; approve, and you are signed in
 carbon config set workspace <workspace-uuid>
 carbon version --server                            # the client's and the server's API versions
 carbon ground                                      # orientation for the workspace
 ```
 
-The token never goes on a command line and `carbon` never prints it. In CI, set
-`CARBON_TOKEN` instead ([Authentication](/docs/cli/authentication)).
+`carbon auth login` signs in with OAuth: it opens the consent page, takes the
+answer on a one-time loopback listener, and keeps the sign-in in the OS
+keychain, where it renews itself. No token is created, copied or printed. On
+the consent page, tick **Apex** to reach every instance you belong to. Over
+SSH or in CI, use a token: `carbon auth login --with-token`, or `CARBON_TOKEN`
+([Authentication](/docs/cli/authentication)).
 
 ## 3. Read the record
 
