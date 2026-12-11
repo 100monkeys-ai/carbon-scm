@@ -1,0 +1,12 @@
+---
+title: The Record, Not a Repository
+description: Relational substrate unifying code trees, blobs, ADRs, pages, atoms, and semantic graphs with zero-clone remote reads and patches.
+---
+
+# The Record, Not a Repository
+
+Traditional version control centers on a local working tree clone and flat file diffs. Carbon SCM centers on **The Record**: a unified relational store of code trees, content-addressed SHA-256 blobs, architectural decision records (ADRs), pages, atoms, and derived syntax/semantic graphs.
+
+- **Zero-Clone Access:** Agents inspect slices (`trees.get`, `trees.grep`, `symbols.search`, `asts.get`) and apply surgical patches (`trees.apply_patch`, `pages.apply_patch`) directly without cloning entire histories.
+- **Atomic Changesets:** Multi-entity mutations land atomically via `changesets.apply` or lane landings (`lanes.land`).
+- **Selective Projections:** Perspectives (`perspectives.*`) filter and project entities for specific consumers, exports, or static sites.

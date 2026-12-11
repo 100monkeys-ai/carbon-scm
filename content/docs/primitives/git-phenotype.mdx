@@ -1,0 +1,12 @@
+---
+title: Git as a Phenotype
+description: Byte-for-byte deterministic Git commit and tag rendering with SEAL provenance trailers.
+---
+
+# Git as a Phenotype
+
+Carbon SCM treats Git commits, trees, blobs, and tags as a **derived phenotype** rendered deterministically from the relational record and sealed changesets.
+
+- **Deterministic Rendering (`archives.render`):** Produces standard Git objects with `Carbon-Changeset`, `Carbon-Tree-Revision`, `Carbon-Seal`, and `Carbon-Manifest` trailers.
+- **Chain Verification (`archives.verify`):** Re-derives and verifies the archive chain against cached objects and cut tags (`nn/<cut>`).
+- **Zero-Friction CI/CD (`archives.push`):** Pushes `main` and cut tags to existing Git remotes so GitHub Actions, GitLab CI, and external reviewers work without migrating pipelines.

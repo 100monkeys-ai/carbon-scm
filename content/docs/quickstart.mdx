@@ -1,0 +1,25 @@
+---
+title: Quickstart — Self-Host Core & Connect MCP
+description: Start the self-hostable Carbon SCM core engine or connect an MCP client and Carbon Forge workspace.
+---
+
+# Quickstart
+
+Get a local Carbon SCM / Fumadocs portal running or connect an agent harness over MCP.
+
+## 1. Run the Portal Locally
+
+```bash
+npm install
+npm run sync-spec
+npm run dev
+```
+
+## 2. Work Remotely via MCP Tools
+
+- Inspect workspace files and trees: `files.list`, `trees.get`, `trees.grep`, `symbols.search`.
+- Apply direct text patches or file upserts: `trees.apply_patch` (`op: "patch"` or `op: "upsert"` with `content_text`).
+- Isolate multi-agent work on lanes: `lanes.create`, `lanes.diff`, `lanes.conflicts`, `lanes.land`.
+- Seal releases and render Git archives: `snapshots.cut`, `archives.render`, `archives.push`.
+
+For managed enterprise hosting, multi-tenant governance, and hosted documentation publishing, see [Carbon Forge](https://carbonforge.dev).

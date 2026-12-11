@@ -1,0 +1,12 @@
+---
+title: Lanes, Not Branches
+description: Live patch overlays composed fresh against trunk on every read, with deterministic conflict detection and governed landing.
+---
+
+# Lanes, Not Branches
+
+Branches copy state early and drift as trunk evolves. Carbon SCM **Lanes** store ordered patch overlays against trunk and compose live state fresh on every read.
+
+- **Overlay Composition:** Reading an entity or tree with `lane` applies live lane patches over the current trunk revision on demand.
+- **Deterministic Conflicts:** If trunk moves or alters an entity/section touched by a lane patch, `lanes.conflicts` reports the exact conflict and `lanes.resolve` records an explicit resolution.
+- **Governed Landing:** `.landing-rules` approvals (`lanes.approve`) and ownership checks guard `lanes.land`, replaying live patches onto trunk as a single changeset.

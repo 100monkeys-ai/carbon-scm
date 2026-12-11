@@ -1,0 +1,14 @@
+---
+title: Carbon SCM & SEAL Specification Overview
+description: Normative RFC 2119 specification chapters (0–11) and SEAL provenance verification format.
+---
+
+# Carbon SCM & SEAL Specification
+
+Carbon SCM's normative specification is authored in the Carbon Forge `spec` workspace (`b24f8973-3751-4da3-b0d0-8decefdcbf2b`) and synchronized into `content/docs/spec` via `npm run sync-spec`.
+
+## Normative Chapters
+
+- **Data Model & Content Addressing:** Relational entities, canonical JSON `CJ(v)`, SHA-256 digests, and `nn-seal/1` & `nn-seal/2` seals.
+- **Trees, Changesets, Lanes & Cuts:** Atomic changesets, live lane composition, conflict resolution, and `nn-snap/2` snapshot sealing.
+- **Git Phenotype, Identity, Tokens & Hooks:** Deterministic Git object rendering, execution token scoping, landing rules, and signed webhooks.

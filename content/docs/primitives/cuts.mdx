@@ -1,0 +1,12 @@
+---
+title: Cuts, Not Tags
+description: Atomic workspace-wide snapshots sealed cryptographically and bound to immutable cut names.
+---
+
+# Cuts, Not Tags
+
+Git tags mark a single commit on one branch. Carbon SCM **Cuts** bind a permanent name to a sealed workspace snapshot (`nn-snap/2`) that captures trunk revisions and open lane patch sequences at a single instant.
+
+- **Sealed Snapshots (`snapshots.cut`):** Chains each snapshot manifest digest and seal hash to its predecessor for tamper-evident auditability.
+- **Release Notes & Materialization:** `cuts.notes` summarizes changesets between cuts; `snapshots.materialize` inspects exact entity revisions at a cut.
+- **Forward-Only Reverts:** `snapshots.revert` restores target entities to a prior cut via a new sealed changeset rather than rewriting history.
