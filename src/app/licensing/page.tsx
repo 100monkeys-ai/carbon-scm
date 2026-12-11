@@ -1,0 +1,33 @@
+import type { Metadata } from 'next';
+import { SiteHeader, SiteFooter } from '@/components/SiteChrome';
+import { SplitLicenseMatrix } from '@/components/SplitLicenseMatrix';
+
+export const metadata: Metadata = {
+  title: 'Split Licensing & Governance',
+  description:
+    'Apache 2.0 for SEAL and client/MCP adapters; AGPLv3 + Commercial Dual-License for the Carbon SCM Core Engine.',
+};
+
+export default function LicensingPage() {
+  return (
+    <main className="mx-auto max-w-6xl px-6 py-12 space-y-12 text-zinc-100">
+      <SiteHeader />
+
+      <section className="space-y-3">
+        <p className="font-mono text-xs uppercase tracking-widest text-emerald-400">
+          Licensing &amp; Governance
+        </p>
+        <h1 className="text-4xl font-bold tracking-tight text-white">
+          Open Source Forever. Zero Copyleft Friction for Clients.
+        </h1>
+        <p className="max-w-3xl text-lg leading-relaxed text-zinc-300">
+          Carbon SCM separates permissive verification and client protocol layers (<strong className="text-white">Apache 2.0</strong>) from the self-hostable core server engine (<strong className="text-white">AGPLv3 + Commercial Dual-License</strong>).
+        </p>
+      </section>
+
+      <SplitLicenseMatrix />
+
+      <SiteFooter />
+    </main>
+  );
+}
