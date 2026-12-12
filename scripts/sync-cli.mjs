@@ -17,17 +17,23 @@
  *
  *   content/docs/cli/*            the guide, links rewritten to /docs/cli/<page>
  *   content/docs/api/*            the API reference, one page per tool family
- *   public/api/carbon-mcp-api.json            the catalog, byte for byte
+ *   public/api/carbon-mcp-api.json            the Carbon MCP API catalog
  *   public/api/carbon-mcp-api-<version>.json  the same, when it carries an api_version,
  *                               and the catalog of every Carbon MCP API version a
  *                               release cut carries, read at the newest such cut
  *                               (ADR-0004 D5, D6: one file in the tree; the CLI's
  *                               version and the API version are separate)
  *
- * A tool is marked as part of the Carbon SCM specification when chapter 8's
- * role table names it; that chapter is read from content/spec/, so run
- * sync-spec first (`npm run sync` does both). Nothing it writes is committed:
- * see .gitignore. Any failure exits non-zero with nothing written.
+ * The Carbon MCP API is exactly the SCM tools: the 58 tools the role table of
+ * specification chapter 8.2 names (R8.3a), with no resource and no prompt
+ * (ADR-0009 D1). Everything this script publishes is that subset of a catalog,
+ * in the catalog's canonical form with its catalog_sha256 recomputed over the
+ * subset (ADR-0009 D4), so a release cut whose catalog still holds a vendor's
+ * tools (release cut v1.0.0 holds 177) publishes and compares as the API alone.
+ * A catalog missing any tool the table names fails the sync. The table is read
+ * from content/spec/, so run sync-spec first (`npm run sync` does both).
+ * Nothing it writes is committed: see .gitignore. Any failure exits non-zero
+ * with nothing written.
  *
  * Environment: CARBON_MCP_URL or CARBON_SERVER, and CARBON_TOKEN, as sync-spec;
  * CARBON_CLI_LANE reads the tree through a lane instead of the trunk (to
@@ -46,6 +52,8 @@ const DEFAULT_MCP_URL = 'https://100monkeys-ai.carbonforge.dev/api/mcp';
 const SPEC_CH8 = 'content/spec/identity-tokens-and-reach.md';
 const FORMAT = 'carbon-mcp-catalog/1';
 const MIRROR = 'https://github.com/100monkeys-ai/carbon-cli';
+/** The `_meta` key a server marks each SCM tool with in tools/list (ADR-0009 D2). */
+export const API_META_KEY = 'carbon-scm.com/api';
 
 // ---------------------------------------------------------------------------
 // The catalog's canonical hash (the same rule as the CLI's src/catalog.rs).
@@ -67,6 +75,62 @@ export function surfaceHash(catalog) {
     tools: catalog.tools ?? [],
   };
   return crypto.createHash('sha256').update(canonicalCompact(surface)).digest('hex');
+}
+
+/** A value with every object's keys sorted (by UTF-8 bytes), at every depth. */
+export function sortKeys(v) {
+  if (Array.isArray(v)) return v.map(sortKeys);
+  if (v && typeof v === 'object') {
+    const keys = Object.keys(v).sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
+    return Object.fromEntries(keys.map((k) => [k, sortKeys(v[k])]));
+  }
+  return v;
+}
+
+/** The bytes of a catalog file: sorted keys, two-space indent, one final newline (src/catalog.rs `pretty`). */
+export const canonicalPretty = (v) => `${JSON.stringify(sortKeys(v), null, 2)}\n`;
+
+/**
+ * A tool as the API defines it: the server's API marker (`_meta["carbon-scm.com/api"]`,
+ * ADR-0009 D2) names the version, and the version is not in the hash, so it is
+ * dropped, with `_meta` itself when nothing else is left in it (src/catalog.rs `api_tool`).
+ */
+export function apiTool(tool) {
+  const meta = tool?._meta;
+  if (!meta || typeof meta !== 'object' || !(API_META_KEY in meta)) return tool;
+  const { [API_META_KEY]: _marker, ...restMeta } = meta;
+  const { _meta: _dropped, ...rest } = tool;
+  return Object.keys(restMeta).length ? { ...rest, _meta: restMeta } : rest;
+}
+
+/**
+ * The Carbon MCP API in a catalog: only the tools the role table names, no
+ * resource, no prompt, catalog_sha256 recomputed, canonical form. Fails when
+ * the catalog lacks any tool the table names.
+ */
+export function apiCatalog(catalog, roles) {
+  const names = new Set((catalog.tools ?? []).map((t) => t.name));
+  const missing = [...roles.keys()].filter((n) => !names.has(n)).sort();
+  if (missing.length) {
+    throw new Error(
+      `the catalog lacks ${missing.length} of the ${roles.size} SCM tools specification chapter 8.2 names: ${missing.join(', ')}`,
+    );
+  }
+  const tools = (catalog.tools ?? [])
+    .filter((t) => roles.has(t.name))
+    .map((t) => sortKeys(apiTool(t)))
+    .sort((a, b) => Buffer.compare(Buffer.from(a.name), Buffer.from(b.name)));
+  const out = {
+    format: catalog.format,
+    api_version: catalog.api_version ?? null,
+    protocol_version: catalog.protocol_version ?? null,
+    server: catalog.server ?? {},
+    tools,
+    resources: { resources: [], templates: [] },
+    prompts: [],
+  };
+  out.catalog_sha256 = surfaceHash(out);
+  return sortKeys(out);
 }
 
 export function checkCatalog(catalog) {
@@ -115,11 +179,14 @@ export function transformGuide(file, text) {
 // The API reference.
 // ---------------------------------------------------------------------------
 
-/** tool name -> role, from the role table of spec chapter 8 (`| viewer | ... |`). */
+/**
+ * tool name -> role, from the role table of spec chapter 8.2 (`| viewer | ... |`).
+ * The `token` row holds the execution-token tools, which need no workspace role.
+ */
 export function specRoles(ch8) {
   const roles = new Map();
   for (const line of ch8.split('\n')) {
-    const m = /^\|\s*(viewer|editor|admin)\s*\|(.*)\|\s*$/.exec(line);
+    const m = /^\|\s*(viewer|editor|admin|token)\s*\|(.*)\|\s*$/.exec(line);
     if (!m) continue;
     for (const t of m[2].matchAll(/`([a-z_]+\.[a-z_]+)`/g)) if (!roles.has(t[1])) roles.set(t[1], m[1]);
   }
@@ -169,11 +236,23 @@ export function argumentRows(schema, prefix = '', depth = 0) {
 
 const familyOf = (name) => name.split(/[._]/)[0];
 
+const ROLE_ORDER = ['viewer', 'editor', 'admin', 'token'];
+
+/** How the reference names a role of the table. */
+export const roleLabel = (role) => (role === 'token' ? 'no workspace role (an execution-token tool)' : role);
+
+/**
+ * A description as the reference shows it: a server's pointer to its own
+ * documentation (`Details: https://...`) is the server's, not the API's.
+ */
+export const shownDescription = (d) => String(d ?? '').replace(/\s*Details: https?:\/\/\S+\s*$/, '').trim();
+
 function toolSection(tool, roles) {
   const role = roles.get(tool.name);
   const out = [`## \`${tool.name}\``, ''];
-  out.push(role ? `*Carbon SCM specification, chapter 8 · role: ${role}*` : '*Carbon Forge*', '');
-  if (tool.description) out.push(escapeAngles(tool.description.trim()), '');
+  out.push(`*Carbon SCM specification, chapter 8.2 · role: ${roleLabel(role)}*`, '');
+  const description = shownDescription(tool.description);
+  if (description) out.push(escapeAngles(description), '');
   const rows = argumentRows(tool.inputSchema);
   if (rows.length) {
     out.push('| Argument | Type | Required | Constraints | Description |', '| --- | --- | --- | --- | --- |');
@@ -189,6 +268,7 @@ function toolSection(tool, roles) {
 
 const yaml = (s) => JSON.stringify(s);
 
+/** The reference pages for an API catalog (the output of apiCatalog). */
 export function apiPages(catalog, roles, released = []) {
   const families = new Map();
   for (const t of catalog.tools) {
@@ -197,26 +277,26 @@ export function apiPages(catalog, roles, released = []) {
     families.get(f).push(t);
   }
   const names = [...families.keys()].sort();
-  const inSpec = catalog.tools.filter((t) => roles.has(t.name)).length;
   const version = catalog.api_version
     ? `Carbon MCP API **${catalog.api_version}**`
-    : `The server advertised no Carbon MCP API version yet (it reports build \`${catalog.server?.version ?? '?'}\`); this catalog becomes version 1.0.0 when Carbon Forge advertises it (ADR-0004).`;
+    : 'the catalog names no Carbon MCP API version (ADR-0004 D3)';
   const files = [];
   const index = [
     '---',
     `title: ${yaml('MCP API reference')}`,
-    `description: ${yaml(`Every tool of the Carbon MCP API: ${catalog.tools.length} tools in ${names.length} families, generated from the canonical catalog.`)}`,
+    `description: ${yaml(`Every tool of the Carbon MCP API: the ${catalog.tools.length} SCM tools in ${names.length} families, generated from the canonical catalog.`)}`,
     '---',
     '',
-    `The Carbon MCP API is the tool catalog a Carbon SCM server serves at its MCP endpoint (Streamable HTTP, protocol \`${catalog.protocol_version}\`). These pages are generated from the canonical catalog that the \`carbon\` CLI carries in its tree. That catalog is the one source.`,
+    `The Carbon MCP API is the ${catalog.tools.length} SCM tools that [specification chapter 8.2](/spec/identity-tokens-and-reach) names, each with the role it requires (R8.3a): their names, input schemas and behaviour. It holds no resource and no prompt. A conforming server serves every one of them at its MCP endpoint (Streamable HTTP, protocol \`${catalog.protocol_version}\`) and marks each in \`tools/list\` with \`_meta["${API_META_KEY}"]\` set to the API version it serves. Anything else a server offers is that server's own, documented and versioned by it; the specification names a few such consumer tools only to state what Carbon SCM adds to them ([8.2.1](/spec/identity-tokens-and-reach#821-consumer-tools)).`,
+    '',
+    'These pages are generated from the canonical catalog that the `carbon` CLI carries in its tree. That catalog is the one source.',
     '',
     `- **Version:** ${version}`,
     `- **Catalog:** [\`/api/carbon-mcp-api.json\`](/api/carbon-mcp-api.json) (\`${FORMAT}\`), \`catalog_sha256\` \`${catalog.catalog_sha256}\``,
     released.length
-      ? `- **Released versions:** ${released.map((r) => `[${r.version}](/api/carbon-mcp-api-${r.version}.json)`).join(', ')}, each the catalog the newest CLI release cut carrying it sealed.`
+      ? `- **Released versions:** ${released.map((r) => `[${r.version}](/api/carbon-mcp-api-${r.version}.json)`).join(', ')}, each the API in the catalog the newest CLI release cut carrying it sealed.`
       : '- **Released versions:** none yet. Each Carbon MCP API version a CLI release carries will be served at `/api/carbon-mcp-api-X.Y.Z.json`.',
     `- **Source:** [\`api/catalog.json\`](${MIRROR}/blob/main/api/catalog.json) in \`repos/carbon-cli\`, captured with \`carbon api catalog\`; see [The API catalog](/docs/cli/api-catalog) for its canonical form and hash.`,
-    `- **Tools:** ${catalog.tools.length}. ${inSpec} are defined by the [Carbon SCM specification](/spec/identity-tokens-and-reach) (chapter 8 assigns each a role) and are what any conforming server serves. The rest are Carbon Forge's own (pages, atoms, search, knowledge graph and more).`,
     '',
     'Check a server against this catalog:',
     '',
@@ -226,41 +306,25 @@ export function apiPages(catalog, roles, released = []) {
     'carbon api diff carbon-mcp-api.json     # against your server: + added, - removed, ~ changed',
     '```',
     '',
-    '| Family | Tools | In the specification |',
+    '| Family | Tools | Roles |',
     '| --- | --- | --- |',
     ...names.map((f) => {
       const ts = families.get(f);
-      const n = ts.filter((t) => roles.has(t.name)).length;
-      return `| [\`${f}\`](/docs/api/${f}) | ${ts.length} | ${n === ts.length ? 'all' : n === 0 ? '—' : `${n} of ${ts.length}`} |`;
+      const rs = ROLE_ORDER.filter((r) => ts.some((t) => roles.get(t.name) === r)).map(roleLabel).join(', ');
+      return `| [\`${f}\`](/docs/api/${f}) | ${ts.length} | ${rs} |`;
     }),
     '',
   ];
-  if ((catalog.resources?.templates ?? []).length || (catalog.resources?.resources ?? []).length) {
-    index.push('## Resources', '', '| URI | Name | Description |', '| --- | --- | --- |');
-    for (const r of [...(catalog.resources.resources ?? []), ...(catalog.resources.templates ?? [])]) {
-      index.push(`| \`${r.uri ?? r.uriTemplate}\` | ${cell(r.name)} | ${cell(r.description)} |`);
-    }
-    index.push('');
-  }
-  if ((catalog.prompts ?? []).length) {
-    index.push('## Prompts', '', '| Prompt | Arguments | Description |', '| --- | --- | --- |');
-    for (const p of catalog.prompts) {
-      const args = (p.arguments ?? []).map((a) => `\`${a.name}\`${a.required ? '' : '?'}`).join(', ');
-      index.push(`| \`${p.name}\` | ${args || '—'} | ${cell(p.description)} |`);
-    }
-    index.push('');
-  }
   files.push({ file: 'index.md', content: index.join('\n') });
   for (const f of names) {
     const ts = families.get(f);
-    const n = ts.filter((t) => roles.has(t.name)).length;
     const page = [
       '---',
       `title: ${yaml(`${f}.*`)}`,
       `description: ${yaml(`${ts.length} tool${ts.length === 1 ? '' : 's'}: ${ts.map((t) => t.name).join(', ')}.`.slice(0, 240))}`,
       '---',
       '',
-      n ? `${n} of these ${ts.length} tools are defined by the Carbon SCM specification.` : 'These tools are Carbon Forge\'s own; the Carbon SCM specification does not define them.',
+      `${ts.length === 1 ? 'This tool is' : `These ${ts.length} tools are`} part of the Carbon MCP API, defined by the Carbon SCM specification, chapter 8.2.`,
       '',
       ...ts.map((t) => toolSection(t, roles)),
     ];
@@ -315,23 +379,25 @@ async function allCuts(client, tools) {
 /**
  * The catalog of every Carbon MCP API version a release cut carries:
  * [{ version, bytes }], one per api_version, read at the newest release cut
- * that carries it. The CLI's version (the cut's name) and the API version are
+ * that carries it, each the API subset of that cut's catalog (apiCatalog). The CLI's version (the cut's name) and the API version are
  * separate (ADR-0004 D4, revised), so many release cuts may carry one API
  * version; they must agree on its hash. A release cut whose catalog is missing
  * or broken fails the sync.
  */
-export async function releasedCatalogs(client, tools, pattern = RELEASE_CUT) {
+export async function releasedCatalogs(client, tools, roles, pattern = RELEASE_CUT) {
   const byVersion = new Map();
   for (const cut of await allCuts(client, tools)) {
     if (!pattern.exec(cut.name ?? '')) continue;
     const { entries: es } = await entries(client, tools, 'api/', { snapshot_id: cut.snapshot_id });
     const e = es.find((x) => x.path === CLI_SOURCE.catalog);
     if (!e) throw new Error(`release cut ${cut.name} holds no ${CLI_SOURCE.catalog}`);
-    const bytes = await blob(client, tools, e);
-    const catalog = JSON.parse(bytes.toString('utf8'));
-    checkCatalog(catalog);
+    const raw = JSON.parse((await blob(client, tools, e)).toString('utf8'));
+    checkCatalog(raw);
+    if (!raw.api_version) continue;
+    // ADR-0009 D4: release cuts are compared, and served, as the API alone.
+    const catalog = apiCatalog(raw, roles);
+    const bytes = canonicalPretty(catalog);
     const version = catalog.api_version;
-    if (!version) continue;
     const seen = byVersion.get(version);
     if (!seen) {
       byVersion.set(version, { version, bytes, sha: catalog.catalog_sha256, cut: cut.name });
@@ -399,6 +465,7 @@ async function main() {
   });
   const roles = specRoles(ch8);
   if (roles.size < 20) throw new Error(`${SPEC_CH8}: found only ${roles.size} tools in the role table`);
+  if (![...roles.values()].includes('token')) throw new Error(`${SPEC_CH8}: the role table has no token row`);
 
   console.log(`sync-cli: reading ${CLI_SOURCE.tree} from ${new URL(url).host}${token ? '' : ' (no CARBON_TOKEN set)'}`);
   const client = new McpClient(url, token);
@@ -409,11 +476,12 @@ async function main() {
   const api = await entries(client, tools, 'api/');
   const catEntry = api.entries.find((e) => e.path === CLI_SOURCE.catalog);
   if (!catEntry) throw new Error(`${CLI_SOURCE.tree} has no ${CLI_SOURCE.catalog}`);
-  const catBytes = await blob(client, tools, catEntry);
-  const catalog = JSON.parse(catBytes.toString('utf8'));
-  checkCatalog(catalog);
+  const raw = JSON.parse((await blob(client, tools, catEntry)).toString('utf8'));
+  checkCatalog(raw);
+  const catalog = apiCatalog(raw, roles);
+  const catBytes = canonicalPretty(catalog);
 
-  const released = await releasedCatalogs(client, tools);
+  const released = await releasedCatalogs(client, tools, roles);
 
   const guide = [];
   let meta = null;
@@ -450,7 +518,7 @@ async function main() {
     total += Buffer.byteLength(w.content);
   }
   console.log(
-    `sync-cli: ${released.length} released catalog(s); ${process.env.CARBON_CLI_LANE ? `lane ${process.env.CARBON_CLI_LANE}` : `trunk revision ${docs.revision}`}; ${guide.length - 1} guide pages, ${catalog.tools.length} tools (${[...roles.keys()].filter((n) => catalog.tools.some((t) => t.name === n)).length} in the specification), catalog ${catalog.catalog_sha256.slice(0, 12)}; wrote ${writes.length} files, ${total} bytes`,
+    `sync-cli: ${released.length} released catalog(s); ${process.env.CARBON_CLI_LANE ? `lane ${process.env.CARBON_CLI_LANE}` : `trunk revision ${docs.revision}`}; ${guide.length - 1} guide pages, ${catalog.tools.length} SCM tools (the role table names ${roles.size}; ${raw.tools.length} in the tree's catalog), catalog ${catalog.catalog_sha256.slice(0, 12)}; wrote ${writes.length} files, ${total} bytes`,
   );
 }
 

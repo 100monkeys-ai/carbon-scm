@@ -36,6 +36,9 @@ jobs:
       - name: Install
         run: npm install --no-audit --no-fund
 
+      - name: Test the sync scripts
+        run: npm test
+
       - name: Sync the specification, the CLI docs and the MCP API catalog from the record
         run: npm run sync
         env:
