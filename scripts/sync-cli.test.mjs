@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { API_META_KEY, apiCatalog, apiPages, canonicalPretty, isRestated, roleLabel, specRoles, surfaceHash } from './sync-cli.mjs';
+import { API_META_KEY, apiCatalog, apiPages, canonicalPretty, isRestated, olderVersion, roleLabel, specRoles, surfaceHash } from './sync-cli.mjs';
 
 const CH8 = [
   '| Role | SCM tools |',
@@ -82,6 +82,20 @@ test('a catalog missing an SCM tool fails', () => {
   const c = fixture();
   c.tools = c.tools.filter((t) => t.name !== 'tokens.revoke_execution');
   assert.throws(() => apiCatalog(c, specRoles(CH8)), /lacks 1 of the 7 SCM tools.*tokens\.revoke_execution/);
+});
+
+test('an older API version’s catalog may lack a tool a later version added; the current one may not', () => {
+  const c = fixture();
+  c.tools = c.tools.filter((t) => t.name !== 'tokens.revoke_execution');
+  const api = apiCatalog(c, specRoles(CH8), '1.2.0');
+  assert.equal(api.tools.length, 6);
+  assert.ok(!api.tools.some((t) => t.name === 'tokens.revoke_execution'));
+  assert.throws(() => apiCatalog(c, specRoles(CH8), '1.0.0'), /lacks 1 of the 7 SCM tools/);
+  assert.throws(() => apiCatalog(c, specRoles(CH8), null), /lacks 1 of the 7 SCM tools/);
+  assert.equal(olderVersion('1.1.0', '1.2.0'), true);
+  assert.equal(olderVersion('1.2.0', '1.2.0'), false);
+  assert.equal(olderVersion('1.10.0', '1.9.0'), false);
+  assert.equal(olderVersion('x', '1.2.0'), false);
 });
 
 test('the reference names no vendor and shows the token role', () => {

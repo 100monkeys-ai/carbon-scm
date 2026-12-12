@@ -9,4 +9,5 @@ Git tags mark a single commit on one branch. Carbon SCM **Cuts** bind a permanen
 
 - **Sealed Snapshots (`snapshots.cut`):** Chains each snapshot manifest digest and seal hash to its predecessor for tamper-evident auditability.
 - **Release Notes & Materialization:** `cuts.notes` summarizes changesets between cuts; `snapshots.materialize` inspects exact entity revisions at a cut.
+- **Gated Cuts (`snapshots.prepare`, `snapshots.approve`):** Where a `.cut-rules` row matches the cut name, the cut is first prepared as a sealed candidate, approved by the row's approvers, gate workflow and external check against its manifest hash, then named with `snapshots.cut` and `candidate`. A later candidate or a trunk write supersedes it.
 - **Forward-Only Reverts:** `snapshots.revert` restores target entities to a prior cut via a new sealed changeset rather than rewriting history.

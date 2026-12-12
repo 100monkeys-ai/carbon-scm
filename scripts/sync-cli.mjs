@@ -24,7 +24,7 @@
  *                               (ADR-0004 D5, D6: one file in the tree; the CLI's
  *                               version and the API version are separate)
  *
- * The Carbon MCP API is exactly the SCM tools: the 58 tools the role table of
+ * The Carbon MCP API is exactly the SCM tools: the tools the role table of
  * specification chapter 8.2 names (R8.3a), with no resource and no prompt
  * (ADR-0009 D1). Everything this script publishes is that subset of a catalog,
  * in the catalog's canonical form with its catalog_sha256 recomputed over the
@@ -103,15 +103,28 @@ export function apiTool(tool) {
   return Object.keys(restMeta).length ? { ...rest, _meta: restMeta } : rest;
 }
 
+/** Whether API version `a` is older than `b` (MAJOR.MINOR.PATCH). */
+export function olderVersion(a, b) {
+  const pa = String(a ?? '').split('.').map(Number);
+  const pb = String(b ?? '').split('.').map(Number);
+  if (pa.length !== 3 || pb.length !== 3 || [...pa, ...pb].some((n) => !Number.isInteger(n))) return false;
+  for (let i = 0; i < 3; i += 1) if (pa[i] !== pb[i]) return pa[i] < pb[i];
+  return false;
+}
+
 /**
  * The Carbon MCP API in a catalog: only the tools the role table names, no
  * resource, no prompt, catalog_sha256 recomputed, canonical form. Fails when
- * the catalog lacks any tool the table names.
+ * the catalog lacks any tool the table names, unless its api_version is
+ * older than `current` (the trunk catalog's): the table is the newest
+ * version's, and a tool a later MINOR version added is absent from an
+ * earlier release's catalog (ADR-0010 D4: snapshots.prepare and
+ * snapshots.approve joined at 1.2.0).
  */
-export function apiCatalog(catalog, roles) {
+export function apiCatalog(catalog, roles, current = null) {
   const names = new Set((catalog.tools ?? []).map((t) => t.name));
   const missing = [...roles.keys()].filter((n) => !names.has(n)).sort();
-  if (missing.length) {
+  if (missing.length && !(current && olderVersion(catalog.api_version, current))) {
     throw new Error(
       `the catalog lacks ${missing.length} of the ${roles.size} SCM tools specification chapter 8.2 names: ${missing.join(', ')}`,
     );
@@ -395,7 +408,7 @@ async function allCuts(client, tools) {
  * version; they must agree on its hash, unless the older one's is a restatement
  * RESTATED names. A release cut whose catalog is missing or broken fails the sync.
  */
-export async function releasedCatalogs(client, tools, roles, pattern = RELEASE_CUT) {
+export async function releasedCatalogs(client, tools, roles, pattern = RELEASE_CUT, current = null) {
   const byVersion = new Map();
   for (const cut of await allCuts(client, tools)) {
     if (!pattern.exec(cut.name ?? '')) continue;
@@ -406,7 +419,7 @@ export async function releasedCatalogs(client, tools, roles, pattern = RELEASE_C
     checkCatalog(raw);
     if (!raw.api_version) continue;
     // ADR-0009 D4: release cuts are compared, and served, as the API alone.
-    const catalog = apiCatalog(raw, roles);
+    const catalog = apiCatalog(raw, roles, current);
     const bytes = canonicalPretty(catalog);
     const version = catalog.api_version;
     const seen = byVersion.get(version);
@@ -492,7 +505,7 @@ async function main() {
   const catalog = apiCatalog(raw, roles);
   const catBytes = canonicalPretty(catalog);
 
-  const released = await releasedCatalogs(client, tools, roles);
+  const released = await releasedCatalogs(client, tools, roles, RELEASE_CUT, catalog.api_version);
 
   const guide = [];
   let meta = null;

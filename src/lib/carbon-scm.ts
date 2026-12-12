@@ -50,7 +50,7 @@ export const CORE_PRIMITIVES: CorePrimitive[] = [
     replaces: 'git tag',
     description:
       'Atomic, sealed snapshots of a whole workspace — trunk plus every open lane — at one instant. Every downstream consumer materializes the same hashes from a cut.',
-    keyMcpTools: ['snapshots.cut', 'snapshots.materialize', 'cuts.notes', 'snapshots.revert'],
+    keyMcpTools: ['snapshots.prepare', 'snapshots.approve', 'snapshots.cut', 'snapshots.materialize', 'cuts.notes', 'snapshots.revert'],
   },
   {
     slug: 'git-phenotype',

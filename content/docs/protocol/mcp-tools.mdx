@@ -13,6 +13,6 @@ The complete, generated reference for every tool and argument is the [MCP API re
 
 - **Record & Trees (`trees.get`, `trees.apply_patch`, `pages.apply_patch`, `atoms.apply_patch`, `changesets.apply`):** Inspect files, apply targeted patches or text upserts, and commit atomic multi-entity changesets.
 - **Lanes & Governance (`lanes.create`, `lanes.diff`, `lanes.conflicts`, `lanes.resolve`, `lanes.approve`, `lanes.land`):** Isolate agent edits, inspect conflicts against trunk, enforce `.landing-rules`, and land changesets atomically.
-- **Cuts & Snapshots (`snapshots.cut`, `snapshots.materialize`, `snapshots.revert`, `cuts.notes`):** Seal workspace-wide snapshots (`nn-snap/2`) and inspect or roll back across cuts.
+- **Cuts & Snapshots (`snapshots.prepare`, `snapshots.approve`, `snapshots.cut`, `snapshots.materialize`, `snapshots.revert`, `cuts.notes`):** Prepare a candidate and have it approved where `.cut-rules` gates the name, seal workspace-wide snapshots (`nn-snap/2`), and inspect or roll back across cuts.
 - **Git Phenotype (`archives.render`, `archives.verify`, `archives.push`):** Render deterministic Git commits and `nn/<cut>` tags with SEAL provenance trailers.
-- **Scoped Execution (`tokens.mint_execution`, `tokens.revoke_execution`):** Issue short-lived, lane- and path-scoped execution tokens for agent runs.
+- **Scoped Execution (`tokens.mint_execution`, `tokens.revoke_execution`):** Issue short-lived execution tokens for agent runs, scoped to a lane and a path, or to one cut candidate that they may only approve.

@@ -7,6 +7,7 @@ description: Sealing workspace cuts, generating cut notes, forward-only reverts,
 
 A snapshot (`snapshots.cut`) captures every entity's revision and open lane patch state in a sealed `nn-snap/2` manifest bound to a permanent cut name.
 
+- **Gated Cuts:** Under a `.cut-rules` row, `snapshots.prepare` seals a candidate, `snapshots.approve` records each approver's, gate's and check's success or failure against its manifest hash, and `snapshots.cut` with `candidate` names it once every matching row is satisfied. Hooks hear `snapshot.prepared` and filter by `cut_glob`.
 - **Notes & Materialization:** Inspect changesets between cuts via `cuts.notes` and materialize exact revisions via `snapshots.materialize`.
 - **Forward-Only Revert:** `snapshots.revert` emits a new sealed changeset restoring target entities to a prior cut.
 - **Git Phenotype Push:** Render with `archives.render`, verify with `archives.verify`, configure remote with `archives.set_remote`, and push `main` + `nn/<cut>` tags with `archives.push`.

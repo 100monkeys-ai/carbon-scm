@@ -25,8 +25,8 @@ const TOOL_GROUPS = [
   },
   {
     group: 'Snapshots, Cuts & Notes',
-    tools: ['snapshots.cut', 'snapshots.materialize', 'snapshots.revert', 'cuts.notes'],
-    notes: 'Seal workspace-wide nn-snap/2 snapshots, inspect revisions at a cut, and revert forward-only.',
+    tools: ['snapshots.prepare', 'snapshots.approve', 'snapshots.cut', 'snapshots.materialize', 'snapshots.revert', 'cuts.notes'],
+    notes: 'Prepare and approve a candidate under .cut-rules, seal workspace-wide nn-snap/2 snapshots, inspect revisions at a cut, and revert forward-only.',
   },
   {
     group: 'Git Archive Phenotype',
