@@ -3,7 +3,9 @@
   "pages": [
     "record",
     "lanes",
+    "lanes-governance",
     "cuts",
+    "cuts-and-archives",
     "git-phenotype"
   ]
 }

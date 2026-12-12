@@ -47,6 +47,7 @@ export function SiteFooter() {
         </a>
       </span>
       <div className="flex flex-wrap items-center gap-4">
+        <Link href="/docs" className="hover:text-zinc-200">Docs</Link>
         <Link href="/manifesto" className="hover:text-zinc-200">Manifesto</Link>
         <Link href="/primitives" className="hover:text-zinc-200">Primitives</Link>
         <Link href="/spec" className="hover:text-zinc-200">Specification</Link>

@@ -5,6 +5,7 @@ export interface NavLinkItem {
 }
 
 export const TOP_NAV_LINKS: NavLinkItem[] = [
+  { label: 'Docs', href: '/docs' },
   { label: 'Manifesto', href: '/docs/manifesto' },
   { label: 'Primitives', href: '/docs/primitives/record' },
   { label: 'Specification', href: '/spec' },
