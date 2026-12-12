@@ -241,18 +241,11 @@ const ROLE_ORDER = ['viewer', 'editor', 'admin', 'token'];
 /** How the reference names a role of the table. */
 export const roleLabel = (role) => (role === 'token' ? 'no workspace role (an execution-token tool)' : role);
 
-/**
- * A description as the reference shows it: a server's pointer to its own
- * documentation (`Details: https://...`) is the server's, not the API's.
- */
-export const shownDescription = (d) => String(d ?? '').replace(/\s*Details: https?:\/\/\S+\s*$/, '').trim();
-
 function toolSection(tool, roles) {
   const role = roles.get(tool.name);
   const out = [`## \`${tool.name}\``, ''];
   out.push(`*Carbon SCM specification, chapter 8.2 · role: ${roleLabel(role)}*`, '');
-  const description = shownDescription(tool.description);
-  if (description) out.push(escapeAngles(description), '');
+  if (tool.description) out.push(escapeAngles(tool.description.trim()), '');
   const rows = argumentRows(tool.inputSchema);
   if (rows.length) {
     out.push('| Argument | Type | Required | Constraints | Description |', '| --- | --- | --- | --- | --- |');
@@ -357,6 +350,24 @@ async function toolName(client, want) {
 
 export const RELEASE_CUT = /^v(\d+\.\d+\.\d+)$/;
 
+/**
+ * API versions restated in place, by decision: version -> the catalog_sha256 of
+ * the API subset an older release cut carries, which a newer release cut's
+ * catalog of the same version supersedes. Only these may differ; any other
+ * difference between release cuts of one API version fails the sync.
+ *
+ * 1.0.0: ADR-0009 D3 restated the 1.0.0 catalog as the 58 SCM tools, their
+ * descriptions pointing at carbon-scm.com, without moving the version (Jeshua,
+ * 2026-12-12: "keep version 1.0.0 because nobody is using it anyway except for
+ * us"). Release cut v1.0.0's subset hashes to 57e7cfe8…; it is superseded.
+ */
+export const RESTATED = new Map([
+  ['1.0.0', new Set(['57e7cfe84d2d083cafa67d2517f205b0962e535bd8e8983f532fa451bb2d72dc'])],
+]);
+
+/** Whether an older release cut's catalog of `version` may differ from the newest's. */
+export const isRestated = (version, olderSha) => RESTATED.get(version)?.has(olderSha) ?? false;
+
 /** Every cut of the workspace, newest first. */
 async function allCuts(client, tools) {
   const out = [];
@@ -381,8 +392,8 @@ async function allCuts(client, tools) {
  * [{ version, bytes }], one per api_version, read at the newest release cut
  * that carries it, each the API subset of that cut's catalog (apiCatalog). The CLI's version (the cut's name) and the API version are
  * separate (ADR-0004 D4, revised), so many release cuts may carry one API
- * version; they must agree on its hash. A release cut whose catalog is missing
- * or broken fails the sync.
+ * version; they must agree on its hash, unless the older one's is a restatement
+ * RESTATED names. A release cut whose catalog is missing or broken fails the sync.
  */
 export async function releasedCatalogs(client, tools, roles, pattern = RELEASE_CUT) {
   const byVersion = new Map();
@@ -401,7 +412,7 @@ export async function releasedCatalogs(client, tools, roles, pattern = RELEASE_C
     const seen = byVersion.get(version);
     if (!seen) {
       byVersion.set(version, { version, bytes, sha: catalog.catalog_sha256, cut: cut.name });
-    } else if (seen.sha !== catalog.catalog_sha256) {
+    } else if (seen.sha !== catalog.catalog_sha256 && !isRestated(version, catalog.catalog_sha256)) {
       throw new Error(
         `release cuts ${seen.cut} and ${cut.name} both carry Carbon MCP API ${version} with different catalogs; an API change needs a new API version`,
       );
