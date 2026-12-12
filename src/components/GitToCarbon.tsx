@@ -33,7 +33,7 @@ export function GitToCarbon() {
             {ROWS.map((r) => (
               <tr key={r.git} className="align-top hover:bg-zinc-900/40">
                 <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-zinc-300">{r.git}</td>
-                <td className={`px-4 py-3 font-mono text-xs ${r.carbon.startsWith('(') ? 'italic text-zinc-500' : 'text-emerald-300'}`}>
+                <td className={`px-4 py-3 font-mono text-xs ${r.carbon.startsWith('(') ? 'italic text-zinc-400' : 'text-emerald-300'}`}>
                   {r.carbon}
                   <span className="mt-1 block font-sans text-xs not-italic text-zinc-400 md:hidden">{r.why}</span>
                 </td>
@@ -44,7 +44,7 @@ export function GitToCarbon() {
         </table>
       </div>
       <p className="text-sm text-zinc-400">
-        Every command, with every flag: the <a href="/docs/cli/reference" className="text-emerald-400 hover:text-emerald-300">CLI reference</a>.
+        Every command, with every flag: the <a href="/docs/cli/reference" className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300">CLI reference</a>.
       </p>
     </section>
   );

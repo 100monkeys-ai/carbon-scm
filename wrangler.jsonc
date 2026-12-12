@@ -2,6 +2,10 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "carbon-scm-site",
   "main": ".open-next/worker.js",
+  // esbuild keep_names wraps functions in __name(); next-themes inlines its
+  // theme script with Function.toString(), and __name does not exist in the
+  // browser, so every page logged "ReferenceError: __name is not defined".
+  "keep_names": false,
   "compatibility_date": "2026-10-22",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {

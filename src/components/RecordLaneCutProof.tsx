@@ -15,7 +15,7 @@ export function RecordLaneCutProof() {
           <li key={step.label} className="grid gap-1 sm:grid-cols-[7rem_1fr] text-sm">
             <span className="font-semibold text-white">{i + 1}. {step.label}</span>
             <span className="font-mono text-xs text-zinc-300">
-              {step.call} <span className="text-zinc-500">→</span> <span className="text-emerald-300">{step.result}</span>
+              {step.call} <span className="text-zinc-400">→</span> <span className="text-emerald-300">{step.result}</span>
             </span>
           </li>
         ))}

@@ -71,19 +71,19 @@ export default function HomePage() {
         </div>
         <p className="text-sm text-zinc-400">
           We build Carbon with Carbon. This site, the CLI and the specification live in a{' '}
-          <a href={RECORD_LINKS.home} target="_blank" rel="noreferrer" className="text-emerald-400 hover:text-emerald-300">
+          <a href={RECORD_LINKS.home} target="_blank" rel="noreferrer" className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300">
             public Carbon workspace
           </a>
           : read the{' '}
-          <a href={RECORD_LINKS.cliTree} target="_blank" rel="noreferrer" className="text-emerald-400 hover:text-emerald-300">
+          <a href={RECORD_LINKS.cliTree} target="_blank" rel="noreferrer" className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300">
             CLI&apos;s code tree
           </a>
           , this{' '}
-          <a href={RECORD_LINKS.siteTree} target="_blank" rel="noreferrer" className="text-emerald-400 hover:text-emerald-300">
+          <a href={RECORD_LINKS.siteTree} target="_blank" rel="noreferrer" className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300">
             site&apos;s
           </a>
           , and the{' '}
-          <a href={RECORD_LINKS.adrs} target="_blank" rel="noreferrer" className="text-emerald-400 hover:text-emerald-300">
+          <a href={RECORD_LINKS.adrs} target="_blank" rel="noreferrer" className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300">
             decisions behind them
           </a>
           .
@@ -123,7 +123,7 @@ export default function HomePage() {
               Read Anthropic&apos;s announcement ↗
             </a>
           </div>
-          <p className="text-xs text-zinc-500">Not affiliated with Anthropic. The figures are Anthropic&apos;s, about Anthropic.</p>
+          <p className="text-xs text-zinc-400">Not affiliated with Anthropic. The figures are Anthropic&apos;s, about Anthropic.</p>
         </div>
         <ul className="space-y-3 self-center">
           {[

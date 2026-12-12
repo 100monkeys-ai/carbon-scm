@@ -51,8 +51,8 @@ function AssetCard({ asset, tall }: { asset: Asset; tall?: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800 bg-zinc-900/60 px-4 py-3 text-xs">
         <span className="font-medium text-zinc-200">{asset.name}</span>
         <span className="flex gap-3 font-mono">
-          <a href={`/brand/${asset.file}`} download className="text-emerald-400 hover:text-emerald-300">SVG</a>
-          <a href={`/brand/${asset.png}`} download className="text-emerald-400 hover:text-emerald-300">{asset.pngLabel}</a>
+          <a href={`/brand/${asset.file}`} download className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300">SVG</a>
+          <a href={`/brand/${asset.png}`} download className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300">{asset.pngLabel}</a>
         </span>
       </div>
     </div>
@@ -70,7 +70,7 @@ export default function BrandPage() {
         <p className="max-w-3xl text-lg leading-relaxed text-zinc-300">
           A carbon ring around a C, with the record at its centre. Use it when you write about Carbon SCM, teach it,
           or build something that implements or speaks the{' '}
-          <Link href="/spec" className="text-emerald-400 hover:text-emerald-300">specification</Link>.
+          <Link href="/spec" className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300">specification</Link>.
         </p>
       </section>
 
@@ -117,14 +117,14 @@ export default function BrandPage() {
             <li>Keep clear space around the logo of at least half the mark&apos;s height.</li>
             <li>Use the green mark on dark or light backgrounds, or a one-colour version where colour is not available.</li>
             <li>Do not recolour, stretch, rotate, outline or add effects to the mark, and do not set the word in another typeface.</li>
-            <li>Below 32 pixels, use the favicon at <a href="/icon.svg" className="text-emerald-400 hover:text-emerald-300">/icon.svg</a>, drawn with heavier strokes for small sizes.</li>
+            <li>Below 32 pixels, use the favicon at <a href="/icon.svg" className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300">/icon.svg</a>, drawn with heavier strokes for small sizes.</li>
           </ul>
         </div>
         <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
           <h2 className="text-lg font-semibold text-white">Licence</h2>
           <p className="text-sm leading-relaxed text-zinc-300">
             The logo files on this page are licensed under{' '}
-            <a href="https://creativecommons.org/licenses/by/4.0/" className="text-emerald-400 hover:text-emerald-300">
+            <a href="https://creativecommons.org/licenses/by/4.0/" className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300">
               Creative Commons Attribution 4.0
             </a>
             , the licence of the specification&apos;s text. Attribute them to 100monkeys AI, Inc.
@@ -133,7 +133,7 @@ export default function BrandPage() {
             The licence covers the artwork, not the name. You may use the logo to say truthfully that something is
             about Carbon SCM, implements its specification or works with it, but not in a way that suggests we made
             or endorse your product (see{' '}
-            <Link href="/docs/licensing" className="text-emerald-400 hover:text-emerald-300">Licensing</Link>).
+            <Link href="/docs/licensing" className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300">Licensing</Link>).
           </p>
           <p className="text-sm leading-relaxed text-zinc-300">
             The wordmark is set in Inter Display Bold (SIL Open Font License) and converted to outlines.

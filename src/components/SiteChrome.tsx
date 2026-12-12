@@ -42,7 +42,7 @@ export function SiteFooter() {
     <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-zinc-800/80 pt-6 text-xs text-zinc-400">
       <span>
         Open source forever. Built in the open, on Carbon:{' '}
-        <a href={RECORD_LINKS.home} target="_blank" rel="noreferrer" className="text-zinc-300 hover:text-white">
+        <a href={RECORD_LINKS.home} target="_blank" rel="noreferrer" className="text-zinc-300 underline underline-offset-2 hover:text-white">
           browse the record ↗
         </a>
       </span>

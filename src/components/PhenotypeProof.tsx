@@ -45,11 +45,11 @@ export function PhenotypeProof() {
         <p className="max-w-3xl text-zinc-300">
           Every cut renders an ordinary git commit and pushes it, fast-forward only, to GitHub or any remote, so CI,
           code review and deploys run as they do today. This is a real commit from the{' '}
-          <a href={COMMIT_URL} className="text-emerald-400 hover:text-emerald-300" target="_blank" rel="noreferrer">
+          <a href={COMMIT_URL} className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300" target="_blank" rel="noreferrer">
             carbon-cli mirror
           </a>
           , rendered from the{' '}
-          <a href="https://100monkeys-ai.carbonforge.dev/carbon-scm/files/repos/carbon-cli" className="text-emerald-400 hover:text-emerald-300" target="_blank" rel="noreferrer">
+          <a href="https://100monkeys-ai.carbonforge.dev/carbon-scm/files/repos/carbon-cli" className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300" target="_blank" rel="noreferrer">
             code tree in the public record
           </a>
           .
@@ -76,7 +76,7 @@ export function PhenotypeProof() {
               {verified ? VERIFY : '$ '}
             </pre>
           </div>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-zinc-400">
             The output is from the mirror&apos;s own CI run on this commit, which repeats the check on every push.
           </p>
         </div>

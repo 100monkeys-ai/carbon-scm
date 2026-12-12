@@ -167,7 +167,7 @@ function Terminal({ title, lines, shown, accent }: { title: string; lines: Line[
           <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
           <span className={`ml-2 font-mono text-xs font-semibold ${accent === 'carbon' ? 'text-emerald-300' : 'text-zinc-300'}`}>{title}</span>
         </span>
-        <span className="font-mono text-[11px] text-zinc-500">
+        <span className="font-mono text-[11px] text-zinc-400">
           {done ? `done · ${lines.filter((l) => l.kind === 'cmd').length} commands` : `${Math.min(shown, lines.length)}/${lines.length}`}
         </span>
       </div>
@@ -176,7 +176,7 @@ function Terminal({ title, lines, shown, accent }: { title: string; lines: Line[
           <div key={i} className="whitespace-pre-wrap break-words">
             {l.kind === 'cmd' ? (
               <>
-                <span className="text-zinc-500">{l.who ? `${l.who} ` : ''}$ </span>
+                <span className="text-zinc-400">{l.who ? `${l.who} ` : ''}$ </span>
                 <span className="text-zinc-100">{l.text}</span>
               </>
             ) : (
@@ -326,10 +326,10 @@ export function AgentRaceDemo() {
         </table>
       </div>
 
-      <p className={`max-w-4xl text-base leading-relaxed text-zinc-200 transition-opacity duration-700 ${finished ? 'opacity-100' : 'opacity-40'}`}>
+      <p className={`max-w-4xl text-base leading-relaxed text-zinc-200 transition-opacity duration-700 ${finished ? 'opacity-100' : 'opacity-75'}`}>
         {s.takeaway}
       </p>
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-zinc-400">
         A replay, not a recording: the commands are real git and carbon syntax, and output is trimmed. Lines starting with # are notes.
         Ids, sizes and times are examples.
       </p>
