@@ -4,13 +4,16 @@ name: Deploy carbon-scm.com
 # deploy is a sealed cut of repos/carbon-scm-site. The specification, the CLI
 # guide and the MCP API catalog are not in this tree: they are projected at
 # build time from the carbon-scm workspace's spec pages and from
-# repos/carbon-cli's trunk, so the daily schedule (and a manual dispatch)
-# carries their edits to the site without a cut.
+# repos/carbon-cli's trunk. Every 30 minutes the schedule syncs them and
+# compares the projection's digest with the one the live site serves at
+# /projection.sha256 (scripts/projection-drift.mjs): it builds and deploys
+# only when they differ, so a landed spec or CLI lane is live within the
+# half hour without a cut. A push or a manual dispatch always deploys.
 on:
   push:
     branches: [main]
   schedule:
-    - cron: '17 6 * * *'
+    - cron: '*/30 * * * *'
   workflow_dispatch:
 
 concurrency:
@@ -44,10 +47,23 @@ jobs:
         env:
           CARBON_TOKEN: ${{ secrets.CARBON_TOKEN }}
 
+      - name: Decide whether the projection moved
+        id: decide
+        run: node scripts/projection-drift.mjs decide
+        env:
+          SITE_URL: https://carbon-scm.com
+          EVENT: ${{ github.event_name }}
+
+      - name: Record the projection's digest
+        if: steps.decide.outputs.deploy == 'true'
+        run: node scripts/projection-drift.mjs write
+
       - name: Typecheck
+        if: steps.decide.outputs.deploy == 'true'
         run: npm run typecheck
 
       - name: Build and deploy (OpenNext → Workers)
+        if: steps.decide.outputs.deploy == 'true'
         run: npm run deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

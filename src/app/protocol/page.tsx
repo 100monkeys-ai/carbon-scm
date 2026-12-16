@@ -24,6 +24,11 @@ const TOOL_GROUPS = [
     notes: 'Compose patch overlays over trunk on read, detect collisions deterministically, and enforce approval gates.',
   },
   {
+    group: 'Clearances & Forks',
+    tools: ['clearances.request', 'clearances.review', 'clearances.comment', 'clearances.apply_suggestion', 'trees.fork', 'trees.sync_from_upstream'],
+    notes: 'Request review of a lane from named reviewers, comment on lines and apply suggestions, clear it to land; fork a tree, sync upstream cuts, and offer a fork lane upstream.',
+  },
+  {
     group: 'Snapshots, Cuts & Notes',
     tools: ['snapshots.prepare', 'snapshots.approve', 'snapshots.cut', 'snapshots.materialize', 'snapshots.revert', 'cuts.notes'],
     notes: 'Prepare and approve a candidate under .cut-rules, seal workspace-wide nn-snap/2 snapshots, inspect revisions at a cut, and revert forward-only.',

@@ -9,4 +9,7 @@ Lanes let concurrent agents patch code and documentation in isolation while read
 
 - **Create & Patch:** Open a lane (`lanes.create`) and pass `lane` to patch tools (`trees.apply_patch`, `pages.apply_patch`, `atoms.apply_patch`) or `changesets.apply`.
 - **Inspect & Resolve:** Check `lanes.diff` and `lanes.conflicts`; resolve collisions via `lanes.resolve` (preserving prior patch history) or drop a patch via `lanes.drop_patch`.
-- **Approve & Land:** Satisfy `.landing-rules` via `lanes.approve` and land atomically via `lanes.land`.
+- **Approve & Land:** Satisfy `.landing-rules` via `lanes.approve` and land atomically via `lanes.land`. A rule row names the paths it guards and the approvers, gates and checks each landing there needs; an approval counts only at the lane's current composition.
+- **Clearances:** Ask for review with `clearances.request`: a title, a description and named reviewers. Reviewers comment on lines, suggest changes the lane applies as one patch (`clearances.apply_suggestion`), and give a verdict with `clearances.review`. `cleared` approves the lane at its composition, and `go_around` holds it until that reviewer clears.
+- **Admin override:** When a rule row is wrong for a landing, a workspace admin may waive it. The override is a named act, recorded with the landing.
+- **Fork landing:** Fork a code tree you can read (`trees.fork`), work in the fork's own lanes, and bring upstream cuts in with `trees.sync_from_upstream`. To offer a fork's lane upstream, request clearance there with `clearances.request` and `upstream`; once cleared, request again to push it.

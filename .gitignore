@@ -9,6 +9,9 @@
 /content/docs/api/
 /public/api/
 
+# The projection's digest, written by scripts/projection-drift.mjs at build time.
+/public/projection.sha256
+
 # Dependencies and build outputs
 node_modules/
 .next/
