@@ -1,0 +1,40 @@
+name: Catalog drift
+
+# carbon-scm.com publishes the Carbon MCP API catalog from api/catalog.json on
+# the trunk of repos/carbon-cli (scripts/sync-cli.mjs). This checks that it is
+# the API the reference server speaks: the server's initialize
+# serverInfo.version against the catalog's api_version. It fails, naming both
+# versions and the fix, when they differ. It reads and never writes, and it is
+# its own workflow, so a stale catalog fails loudly without stopping the site's
+# deploy. The CLI tree is another repository, so its changes are caught by the
+# daily run rather than by a push here.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/catalog-drift.yml'
+  schedule:
+    - cron: '47 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test the drift check
+        run: node --test scripts/catalog-drift.test.mjs
+
+      - name: Compare the published catalog with the API the reference server speaks
+        run: node scripts/catalog-drift.mjs
+        env:
+          CARBON_TOKEN: ${{ secrets.CARBON_TOKEN }}

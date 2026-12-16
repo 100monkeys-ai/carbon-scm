@@ -282,6 +282,8 @@ export class McpClient {
     this.token = token;
     this.sessionId = null;
     this.protocolVersion = null;
+    /** The server's `initialize` serverInfo; its version is the Carbon MCP API version it speaks. */
+    this.serverInfo = null;
     this.nextId = 1;
   }
 
@@ -359,6 +361,7 @@ export class McpClient {
       clientInfo: { name: 'carbon-scm-site/sync-spec', version: '1.0.0' },
     });
     this.protocolVersion = result?.protocolVersion ?? PROTOCOL_VERSION;
+    this.serverInfo = result?.serverInfo ?? null;
     await this.notify('notifications/initialized');
   }
 

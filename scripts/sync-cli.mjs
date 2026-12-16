@@ -303,6 +303,7 @@ export function apiPages(catalog, roles, released = []) {
       ? `- **Released versions:** ${released.map((r) => `[${r.version}](/api/carbon-mcp-api-${r.version}.json)`).join(', ')}, each the API in the catalog the newest CLI release cut carrying it sealed.`
       : '- **Released versions:** none yet. Each Carbon MCP API version a CLI release carries will be served at `/api/carbon-mcp-api-X.Y.Z.json`.',
     `- **Source:** [\`api/catalog.json\`](${MIRROR}/blob/main/api/catalog.json) in \`repos/carbon-cli\`, captured with \`carbon api catalog\`; see [The API catalog](/docs/cli/api-catalog) for its canonical form and hash.`,
+    '- **Kept matched to the server:** the reference server names the API version it speaks in its `initialize` result (`serverInfo.version`), and its own CI fails when the catalog it serves changes without that version moving. A daily check on this site, `catalog-drift`, fails when that version and the `api_version` of the catalog above differ, naming both, so a catalog that falls behind the server is caught within a day and fixed by recapturing it on the CLI trunk. The check never stops this site from deploying.',
     '',
     'Check a server against this catalog:',
     '',
@@ -344,7 +345,7 @@ export function apiPages(catalog, roles, released = []) {
 // Reading the tree.
 // ---------------------------------------------------------------------------
 
-async function toolName(client, want) {
+export async function toolName(client, want) {
   let cursor;
   const names = new Set();
   do {
@@ -434,7 +435,7 @@ export async function releasedCatalogs(client, tools, roles, pattern = RELEASE_C
   return [...byVersion.values()];
 }
 
-async function entries(client, tools, prefix, at = {}) {
+export async function entries(client, tools, prefix, at = {}) {
   const out = [];
   let offset = 0;
   for (;;) {
@@ -455,7 +456,7 @@ async function entries(client, tools, prefix, at = {}) {
   }
 }
 
-async function blob(client, tools, entry) {
+export async function blob(client, tools, entry) {
   const parts = [];
   let offset = 0;
   const size = entry.size ?? entry.byte_size;
