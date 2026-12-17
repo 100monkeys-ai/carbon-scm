@@ -20,7 +20,7 @@ carbon --version`,
   },
   {
     title: 'Sign in',
-    note: 'Sign in through your browser: no token to create or copy. The sign-in goes to the OS keychain and renews itself. Tick Apex on the consent page to reach every instance you belong to.',
+    note: 'Sign in through your browser: no token to create or copy. The sign-in goes to the OS keychain and renews itself. Tick Apex on the consent page to reach every instance you belong to. Several agents on one machine? Give each its own profile, with its own workspace and sign-in: carbon config profiles create <name>, then carbon --profile <name> auth login.',
     code: `carbon auth login
 carbon config set workspace <workspace-uuid>
 carbon version --server`,

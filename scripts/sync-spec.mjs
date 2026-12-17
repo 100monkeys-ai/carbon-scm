@@ -36,6 +36,7 @@ export const SPEC_SOURCE = {
     'spec/changesets-and-trunk',
     'spec/lanes',
     'spec/lanes-2',
+    'spec/lanes-3',
     'spec/cuts-and-snapshots',
     'spec/git-archive',
     'spec/identity-tokens-and-reach',
@@ -43,6 +44,8 @@ export const SPEC_SOURCE = {
     'spec/conformance',
     'spec/conformance-2',
     'spec/sources',
+    'spec/pipelines',
+    'spec/reference-client',
     'spec/license',
   ],
   /** Hand-written pages of the collection, committed in the tree, listed after the chapters. */

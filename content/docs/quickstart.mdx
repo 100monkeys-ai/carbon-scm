@@ -39,6 +39,20 @@ the consent page, tick **Apex** to reach every instance you belong to. Over
 SSH or in CI, use a token: `carbon auth login --with-token`, or `CARBON_TOKEN`
 ([Authentication](/docs/cli/authentication)).
 
+Several agents on one machine each get a profile of their own, with its own
+server, workspace and sign-in, so none signs in over another or acts in
+another's workspace:
+
+```sh
+carbon -w <workspace-uuid> config profiles create agent-a
+carbon --profile agent-a auth login
+carbon auth list                                   # every profile and how it is signed in, never a token
+```
+
+The profile a command acts as is `--profile`, then `CARBON_PROFILE`, then the
+one `carbon config profiles activate` made active, then `default`
+([Profiles](/docs/cli/authentication#profiles)).
+
 ## 3. Read the record
 
 ```sh
