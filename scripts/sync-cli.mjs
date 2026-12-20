@@ -56,7 +56,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-import { McpClient, SPEC_SOURCE, escapeAngles, withRetries } from './sync-spec.mjs';
+import { API_META_KEY, McpClient, SPEC_SOURCE, escapeAngles, withRetries } from './sync-spec.mjs';
 
 export const CLI_SOURCE = { tree: 'repos/carbon-cli', docs: 'docs/', catalog: 'api/catalog.json' };
 const DEFAULT_MCP_URL = 'https://100monkeys-ai.carbonforge.dev/api/mcp';
@@ -64,7 +64,7 @@ const SPEC_CH8 = 'content/spec/identity-tokens-and-reach.md';
 const FORMAT = 'carbon-mcp-catalog/1';
 const MIRROR = 'https://github.com/100monkeys-ai/carbon-cli';
 /** The `_meta` key a server marks each SCM tool with in tools/list (ADR-0009 D2). */
-export const API_META_KEY = 'carbon-scm.com/api';
+export { API_META_KEY };
 
 // ---------------------------------------------------------------------------
 // The catalog's canonical hash (the same rule as the CLI's src/catalog.rs).
@@ -314,7 +314,7 @@ export function apiPages(catalog, roles, released = []) {
       ? `- **Released versions:** ${released.map((r) => `[${r.version}](/api/carbon-mcp-api-${r.version}.json)`).join(', ')}, each the API in the catalog the newest CLI release cut carrying it sealed.`
       : '- **Released versions:** none yet. Each Carbon MCP API version a CLI release carries will be served at `/api/carbon-mcp-api-X.Y.Z.json`.',
     `- **Source:** [\`api/catalog.json\`](${MIRROR}/blob/main/api/catalog.json) in \`repos/carbon-cli\`, captured with \`carbon api catalog\`; see [The API catalog](/docs/cli/api-catalog) for its canonical form and hash.`,
-    '- **Kept matched to the server:** the reference server names the API version it speaks in its `initialize` result (`serverInfo.version`), and its own CI fails when the catalog it serves changes without that version moving. A daily check on this site, `catalog-drift`, fails when that version and the `api_version` of the catalog above differ, naming both, so a catalog that falls behind the server is caught within a day and fixed by recapturing it on the CLI trunk. The check never stops this site from deploying.',
+    '- **Kept matched to the server:** the reference server names the API version it implements in its `initialize` result\'s `_meta["carbon-scm.com/api"]` (its `serverInfo` is its own name and version), and its own CI fails when the catalog it serves changes without that version moving. A daily check on this site, `catalog-drift`, fails when that version and the `api_version` of the catalog above differ, naming both, so a catalog that falls behind the server is caught within a day and fixed by recapturing it on the CLI trunk. The check never stops this site from deploying.',
     '',
     'Check a server against this catalog:',
     '',

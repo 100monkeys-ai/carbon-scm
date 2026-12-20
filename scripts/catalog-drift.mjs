@@ -6,8 +6,9 @@
  * /api/carbon-mcp-api.json from `api/catalog.json` on the trunk of the code
  * tree `repos/carbon-cli` (scripts/sync-cli.mjs). That file is captured from a
  * server with `carbon api catalog`, so nothing moves it when the server's API
- * does. The reference server names the API version it speaks as its
- * `initialize` serverInfo.version, and its own CI fails when the catalog it
+ * does. The reference server names the API version it implements as its
+ * `initialize` result's `_meta["carbon-scm.com/api"]` (carbon-scm ADR-0009,
+ * Update of 2026-12-20; its serverInfo is its own), and its own CI fails when the catalog it
  * serves changes without that version moving. So the published catalog is the
  * API the server speaks exactly when the two versions are equal, and this
  * check fails, naming both and the fix, when they are not.
@@ -34,7 +35,7 @@ const DEFAULT_MCP_URL = 'https://100monkeys-ai.carbonforge.dev/api/mcp';
  */
 export function catalogDrift({ served, published, server }) {
   if (!served) {
-    return `The reference server ${server} names no Carbon MCP API version in its initialize serverInfo.version, so the published catalog cannot be checked.`;
+    return `The reference server ${server} names no Carbon MCP API version in its initialize result's _meta["carbon-scm.com/api"], so the published catalog cannot be checked.`;
   }
   if (!published) {
     return `${CLI_SOURCE.catalog} on the trunk of ${CLI_SOURCE.tree} names no api_version, so the published catalog cannot be checked against the Carbon MCP API ${served} that ${server} speaks.`;
@@ -50,7 +51,7 @@ async function main() {
   const server = new URL(url).host;
   const client = new McpClient(url, token);
   await withRetries('initialize', () => client.initialize());
-  const served = client.serverInfo?.version ?? null;
+  const served = client.apiVersion;
   const tools = await withRetries('tools/list', () => toolName(client, ['trees.get', 'blobs.get']));
   const api = await entries(client, tools, 'api/');
   const entry = api.entries.find((e) => e.path === CLI_SOURCE.catalog);

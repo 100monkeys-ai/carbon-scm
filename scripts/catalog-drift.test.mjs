@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { catalogDrift } from './catalog-drift.mjs';
+import { servedApiVersion } from './sync-spec.mjs';
 
 const server = '100monkeys-ai.carbonforge.dev';
 
@@ -27,5 +28,18 @@ test('a trunk catalog ahead of the server is drift too: the site would publish a
 
 test('a server that names no API version, or a catalog with none, is a failure, never a pass', () => {
   assert.match(catalogDrift({ served: undefined, published: '1.14.0', server }), /names no Carbon MCP API version/);
+  assert.match(catalogDrift({ served: undefined, published: '1.14.0', server }), /_meta\["carbon-scm\.com\/api"\]/);
   assert.match(catalogDrift({ served: '1.14.0', published: null, server }), /names no api_version/);
+});
+
+// carbon-scm ADR-0009, Update of 2026-12-20 (zaru ITEM-1058): serverInfo is the
+// server's own name and version; the Carbon MCP API version it implements is
+// its initialize result's _meta["carbon-scm.com/api"].
+test('the API version a server implements is its initialize _meta["carbon-scm.com/api"], never its serverInfo.version', () => {
+  assert.equal(
+    servedApiVersion({ serverInfo: { name: 'carbon-forge', version: '1.0.0' }, _meta: { 'carbon-scm.com/api': '4.0.0' } }),
+    '4.0.0',
+  );
+  assert.equal(servedApiVersion({ serverInfo: { name: 'old', version: '4.0.0' } }), null);
+  assert.equal(servedApiVersion(null), null);
 });

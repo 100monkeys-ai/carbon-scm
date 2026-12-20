@@ -279,14 +279,33 @@ function parseSse(text) {
   return messages;
 }
 
+/**
+ * The key a server marks each Carbon MCP API tool with, and answers the API
+ * version it implements under on its `initialize` result (carbon-scm
+ * ADR-0009 D2, Update of 2026-12-20).
+ */
+export const API_META_KEY = 'carbon-scm.com/api';
+
+/**
+ * The Carbon MCP API version an `initialize` result says the server
+ * implements: its `_meta["carbon-scm.com/api"]`, or null. `serverInfo` is the
+ * server's own name and version and is never read as the API's.
+ */
+export function servedApiVersion(result) {
+  const v = result?._meta?.[API_META_KEY];
+  return typeof v === 'string' ? v : null;
+}
+
 export class McpClient {
   constructor(url, token) {
     this.url = url;
     this.token = token;
     this.sessionId = null;
     this.protocolVersion = null;
-    /** The server's `initialize` serverInfo; its version is the Carbon MCP API version it speaks. */
+    /** The server's `initialize` serverInfo: its own name and version. */
     this.serverInfo = null;
+    /** The Carbon MCP API version the server implements (`servedApiVersion`). */
+    this.apiVersion = null;
     this.nextId = 1;
   }
 
@@ -365,6 +384,7 @@ export class McpClient {
     });
     this.protocolVersion = result?.protocolVersion ?? PROTOCOL_VERSION;
     this.serverInfo = result?.serverInfo ?? null;
+    this.apiVersion = servedApiVersion(result);
     await this.notify('notifications/initialized');
   }
 

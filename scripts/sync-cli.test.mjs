@@ -109,6 +109,16 @@ test('the reference names no vendor and shows the token role', () => {
   assert.deepEqual(pages.map((p) => p.file).sort(), ['archives.md', 'blobs.md', 'index.md', 'lanes.md', 'meta.json', 'tokens.md', 'trees.md']);
 });
 
+// carbon-scm ADR-0009, Update of 2026-12-20 (zaru ITEM-1058).
+test('the reference says a server names the API version it implements in _meta, not serverInfo.version', () => {
+  const roles = specRoles(CH8);
+  const all = apiPages(apiCatalog(fixture(), roles), roles)
+    .map((p) => p.content)
+    .join('\n');
+  assert.match(all, /`initialize` result's `_meta\["carbon-scm\.com\/api"\]`/);
+  assert.doesNotMatch(all, /serverInfo\.version`\)/);
+});
+
 // Computed by apiCatalog and accepted by `carbon api verify` (CLI 1.0.0) as canonical with this hash.
 test('only a named restatement lets two release cuts of one API version differ', () => {
   assert.equal(isRestated('1.0.0', '57e7cfe84d2d083cafa67d2517f205b0962e535bd8e8983f532fa451bb2d72dc'), true);
