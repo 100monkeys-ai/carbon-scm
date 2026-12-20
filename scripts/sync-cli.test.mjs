@@ -117,3 +117,106 @@ test('only a named restatement lets two release cuts of one API version differ',
 });
 
 const CLI_VECTOR_SHA256 = 'd9809f8754b0810242a9863d2cff7ae9ebbc2dcf73abf3b0fd39f4ced3932732';
+
+// ---------------------------------------------------------------------------
+// Release cuts, the release index and CLI surfaces (carbon-scm ADR-0004,
+// Updates 2026-12-19: versions carry no "v"; upgrading, and comparing versions).
+// ---------------------------------------------------------------------------
+
+import crypto from 'node:crypto';
+import { RELEASE_CUT, RELEASES_FORMAT, releaseDetails, releaseNotes, releasedCatalogs, releasesIndex } from './sync-cli.mjs';
+
+test('a release cut is named X.Y.Z, or vX.Y.Z before 2026-12-19', () => {
+  assert.equal(RELEASE_CUT.exec('2.0.0')?.[1], '2.0.0');
+  assert.equal(RELEASE_CUT.exec('v1.11.0')?.[1], '1.11.0');
+  for (const n of ['cli-grant-profiles', 'site-api-1-0-0-restated', 'v2.0', '2.0.0-rc1']) assert.equal(RELEASE_CUT.exec(n), null, n);
+});
+
+const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
+
+/** A fake MCP client over fixed cuts, trees at snapshots and blobs. */
+function fakeClient(cuts, trees, notes = {}) {
+  const blobs = new Map();
+  for (const files of Object.values(trees)) for (const b of Object.values(files)) blobs.set(sha(b), b);
+  return {
+    async callTool(name, args) {
+      if (name === 'cuts.list') return { cuts, next_offset: null };
+      if (name === 'cuts.notes') return { changesets: notes[args.to] ?? [], next_offset: null };
+      if (name === 'trees.get') {
+        const files = trees[args.snapshot_id] ?? {};
+        const es = Object.entries(files)
+          .filter(([p]) => p.startsWith(args.path_prefix))
+          .map(([path, b]) => ({ path, sha256: sha(b), size: b.length }));
+        return { entries: es, next_offset: null };
+      }
+      if (name === 'blobs.get') {
+        const b = blobs.get(args.sha256);
+        return { content_base64: args.offset ? '' : b.toString('base64') };
+      }
+      throw new Error(`unexpected ${name}`);
+    },
+  };
+}
+
+const TOOLS = { 'cuts.list': 'cuts.list', 'cuts.notes': 'cuts.notes', 'trees.get': 'trees.get', 'blobs.get': 'blobs.get' };
+
+function catalogBytes(version) {
+  const c = fixture();
+  c.api_version = version;
+  c.catalog_sha256 = surfaceHash(c);
+  return Buffer.from(canonicalPretty(c));
+}
+
+test('a bare release cut 2.0.0 produces its catalog, and v-named cuts still do', async () => {
+  const roles = specRoles(CH8);
+  const surface = Buffer.from(JSON.stringify({ format: 'carbon-cli-surface/1', commands: [] }));
+  const cuts = [
+    { name: '3.0.0', snapshot_id: 's3', created_at: '2026-12-21T00:00:00Z' },
+    { name: '2.0.0', snapshot_id: 's2', created_at: '2026-12-19T18:12:40Z' },
+    { name: 'cli-grant-profiles', snapshot_id: 'sx', created_at: '2026-12-17T23:46:32Z' },
+    { name: 'v1.11.0', snapshot_id: 's1', created_at: '2026-12-17T22:43:25Z' },
+  ];
+  const trees = {
+    s3: { 'api/catalog.json': catalogBytes('3.0.0'), 'cli-surface.json': surface },
+    s2: { 'api/catalog.json': catalogBytes('2.0.0') },
+    s1: { 'api/catalog.json': catalogBytes('1.18.1') },
+  };
+  const notes = {
+    '3.0.0': [
+      { group: 'feat', intent: 'lane item-903/carbon-upgrade: feat(cli): carbon upgrade' },
+      { group: 'fix', intent: 'fix: a thing' },
+    ],
+  };
+  const client = fakeClient(cuts, trees, notes);
+  const found = [];
+  const released = await releasedCatalogs(client, TOOLS, roles, RELEASE_CUT, '3.0.0', found);
+  assert.deepEqual(released.map((r) => [r.version, r.cut]), [['3.0.0', '3.0.0'], ['2.0.0', '2.0.0'], ['1.18.1', 'v1.11.0']]);
+  assert.deepEqual(found.map((f) => [f.version, f.api_version]), [['3.0.0', '3.0.0'], ['2.0.0', '2.0.0'], ['1.11.0', '1.18.1']]);
+
+  const details = await releaseDetails(client, TOOLS, found);
+  assert.deepEqual(details.map((d) => d.surface), [true, false, false]);
+  const index = releasesIndex(details);
+  assert.equal(index.format, RELEASES_FORMAT);
+  assert.deepEqual(index.releases.map((r) => r.version), ['3.0.0', '2.0.0', '1.11.0']);
+  const [r3, r2, r1] = index.releases;
+  assert.equal(r3.surface, '/cli/surface-3.0.0.json');
+  assert.equal(r2.surface, null);
+  assert.equal(r2.assets_url, 'https://github.com/100monkeys-ai/carbon-cli/releases/download/nn/2.0.0/');
+  assert.equal(r1.assets_url, 'https://github.com/100monkeys-ai/carbon-cli/releases/download/nn/v1.11.0/');
+  assert.equal(r1.api_version, '1.18.1');
+  assert.equal(r2.date, '2026-12-19T18:12:40Z');
+  assert.equal(r3.notes, '### feat\n\n- feat(cli): carbon upgrade\n\n### fix\n\n- fix: a thing\n');
+});
+
+test('release notes group the intents, without their lane prefix', () => {
+  assert.equal(releaseNotes([]), '');
+  assert.equal(
+    releaseNotes([{ group: 'docs', intent: 'lane x/y: docs: d' }, { group: 'weird', intent: 'o' }]),
+    '### docs\n\n- docs: d\n\n### other\n\n- o\n',
+  );
+});
+
+test('two release cuts of one version fail the index', () => {
+  const f = (name) => ({ cut: { name }, version: '1.0.0' });
+  assert.throws(() => releasesIndex([f('1.0.0'), f('v1.0.0')]), /two release cuts name carbon 1.0.0/);
+});

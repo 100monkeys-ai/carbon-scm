@@ -26,7 +26,7 @@ const base = {
 };
 
 test('the projection is what sync-spec and sync-cli write, and nothing else', () => {
-  assert.deepEqual(PROJECTED, ['content/spec', 'content/docs/cli', 'content/docs/api', 'public/api']);
+  assert.deepEqual(PROJECTED, ['content/spec', 'content/docs/cli', 'content/docs/api', 'public/api', 'public/cli']);
 });
 
 test('the digest is a SHA-256 that moves with any projected byte or path, and only with them', async () => {

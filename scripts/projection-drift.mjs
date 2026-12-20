@@ -25,7 +25,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 /** The directories sync-spec and sync-cli write: the whole projection. */
-export const PROJECTED = ['content/spec', 'content/docs/cli', 'content/docs/api', 'public/api'];
+export const PROJECTED = ['content/spec', 'content/docs/cli', 'content/docs/api', 'public/api', 'public/cli'];
 
 /** Where a build records its projection's digest, served at /projection.sha256. */
 export const DIGEST_FILE = 'public/projection.sha256';

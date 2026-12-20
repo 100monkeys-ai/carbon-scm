@@ -23,6 +23,17 @@
  *                               release cut carries, read at the newest such cut
  *                               (ADR-0004 D5, D6: one file in the tree; the CLI's
  *                               version and the API version are separate)
+ *   public/cli/releases.json    the release index (ADR-0004, Update 2026-12-19):
+ *                               every release cut, newest first, with the CLI
+ *                               version, the API version its catalog names, its
+ *                               date, its notes (cuts.notes from the release
+ *                               before, on repos/carbon-cli), where its assets
+ *                               download, and its CLI surface or null. `carbon
+ *                               upgrade`, the version refusal and `carbon
+ *                               changes` read it
+ *   public/cli/surface-<version>.json   the cli-surface.json a release cut
+ *                               carries, read at that cut (none before the
+ *                               file existed: "not recorded")
  *
  * The Carbon MCP API is exactly the SCM tools: the tools the role table of
  * specification chapter 8.2 names (R8.3a), with no resource and no prompt
@@ -362,7 +373,16 @@ export async function toolName(client, want) {
   );
 }
 
-export const RELEASE_CUT = /^v(\d+\.\d+\.\d+)$/;
+/**
+ * A release cut's name: the bare version `X.Y.Z` since ADR-0004's Update of
+ * 2026-12-19 ("versions carry no v"), `vX.Y.Z` before it.
+ */
+export const RELEASE_CUT = /^v?(\d+\.\d+\.\d+)$/;
+/** The release index's format (the CLI's src/release.rs INDEX_FORMAT). */
+export const RELEASES_FORMAT = 'carbon-cli-releases/1';
+/** The CLI surface's format (the CLI's src/surface.rs FORMAT). */
+export const SURFACE_FORMAT = 'carbon-cli-surface/1';
+export const CLI_SURFACE = 'cli-surface.json';
 
 /**
  * API versions restated in place, by decision: version -> the catalog_sha256 of
@@ -409,15 +429,17 @@ async function allCuts(client, tools) {
  * version; they must agree on its hash, unless the older one's is a restatement
  * RESTATED names. A release cut whose catalog is missing or broken fails the sync.
  */
-export async function releasedCatalogs(client, tools, roles, pattern = RELEASE_CUT, current = null) {
+export async function releasedCatalogs(client, tools, roles, pattern = RELEASE_CUT, current = null, releases = null) {
   const byVersion = new Map();
   for (const cut of await allCuts(client, tools)) {
-    if (!pattern.exec(cut.name ?? '')) continue;
+    const m = pattern.exec(cut.name ?? '');
+    if (!m) continue;
     const { entries: es } = await entries(client, tools, 'api/', { snapshot_id: cut.snapshot_id });
     const e = es.find((x) => x.path === CLI_SOURCE.catalog);
     if (!e) throw new Error(`release cut ${cut.name} holds no ${CLI_SOURCE.catalog}`);
     const raw = JSON.parse((await blob(client, tools, e)).toString('utf8'));
     checkCatalog(raw);
+    if (releases) releases.push({ cut, version: m[1], api_version: raw.api_version ?? null });
     if (!raw.api_version) continue;
     // ADR-0009 D4: release cuts are compared, and served, as the API alone.
     const catalog = apiCatalog(raw, roles, current);
@@ -433,6 +455,96 @@ export async function releasedCatalogs(client, tools, roles, pattern = RELEASE_C
     }
   }
   return [...byVersion.values()];
+}
+
+/** Every cuts.notes changeset from release cut `from` (exclusive; null: the start) to `to`, on the CLI's tree. */
+async function cutNotes(client, tools, from, to) {
+  const out = [];
+  let offset = 0;
+  for (;;) {
+    const r = await withRetries(`cuts.notes ${to}`, () =>
+      client.callTool(tools['cuts.notes'], {
+        to,
+        ...(from ? { from } : {}),
+        path_glob: [`${CLI_SOURCE.tree}/**`],
+        offset,
+        limit: 200,
+        workspace: SPEC_SOURCE.workspace,
+        instance: SPEC_SOURCE.instance,
+      }),
+    );
+    out.push(...(r.changesets ?? []));
+    if (r.next_offset == null) return out;
+    offset = r.next_offset;
+  }
+}
+
+const NOTE_GROUPS = ['feat', 'fix', 'docs', 'chore', 'revert', 'other'];
+
+/**
+ * A release's notes as Markdown, from its cuts.notes changesets: grouped as
+ * cuts.notes groups them, each intent without its `lane <label>: ` prefix.
+ */
+export function releaseNotes(changesets) {
+  const groups = new Map(NOTE_GROUPS.map((g) => [g, []]));
+  for (const c of changesets) {
+    const g = groups.has(c.group) ? c.group : 'other';
+    const intent = String(c.intent ?? '').replace(/^lane [^:]+: /, '').trim();
+    if (intent) groups.get(g).push(intent);
+  }
+  return [...groups]
+    .filter(([, list]) => list.length)
+    .map(([g, list]) => `### ${g}\n\n${list.map((i) => `- ${i}`).join('\n')}\n`)
+    .join('\n');
+}
+
+/**
+ * The release index: one entry per release cut, newest first. `found` is
+ * [{ cut, version, api_version, notes, surface }] (surface: whether the cut
+ * carries cli-surface.json). Two release cuts of one version fail.
+ */
+export function releasesIndex(found) {
+  const seen = new Set();
+  const releases = [];
+  for (const f of found) {
+    if (seen.has(f.version)) throw new Error(`two release cuts name carbon ${f.version}`);
+    seen.add(f.version);
+    releases.push({
+      version: f.version,
+      api_version: f.api_version ?? null,
+      date: f.cut.created_at ?? null,
+      cut: f.cut.name,
+      assets_url: `${MIRROR}/releases/download/nn/${f.cut.name}/`,
+      notes: f.notes ?? null,
+      surface: f.surface ? `/cli/surface-${f.version}.json` : null,
+    });
+  }
+  releases.sort((a, b) => (olderVersion(a.version, b.version) ? 1 : olderVersion(b.version, a.version) ? -1 : 0));
+  return { format: RELEASES_FORMAT, releases };
+}
+
+/**
+ * For each release cut found by releasedCatalogs (newest first): its notes
+ * since the release cut before it, and its cli-surface.json if it carries one.
+ * Answers [{ ...found, notes, surface, surfaceBytes }].
+ */
+export async function releaseDetails(client, tools, found) {
+  const out = [];
+  for (let i = 0; i < found.length; i += 1) {
+    const f = found[i];
+    const before = found[i + 1]?.cut.name ?? null;
+    const notes = releaseNotes(await cutNotes(client, tools, before, f.cut.name));
+    const { entries: es } = await entries(client, tools, CLI_SURFACE, { snapshot_id: f.cut.snapshot_id });
+    const e = es.find((x) => x.path === CLI_SURFACE);
+    let surfaceBytes = null;
+    if (e) {
+      surfaceBytes = await blob(client, tools, e);
+      const s = JSON.parse(surfaceBytes.toString('utf8'));
+      if (s.format !== SURFACE_FORMAT) throw new Error(`release cut ${f.cut.name}: ${CLI_SURFACE} is format ${s.format}, not ${SURFACE_FORMAT}`);
+    }
+    out.push({ ...f, notes, surface: Boolean(surfaceBytes), surfaceBytes });
+  }
+  return out;
 }
 
 export async function entries(client, tools, prefix, at = {}) {
@@ -495,7 +607,7 @@ async function main() {
   console.log(`sync-cli: reading ${CLI_SOURCE.tree} from ${new URL(url).host}${token ? '' : ' (no CARBON_TOKEN set)'}`);
   const client = new McpClient(url, token);
   await withRetries('initialize', () => client.initialize());
-  const tools = await withRetries('tools/list', () => toolName(client, ['trees.get', 'blobs.get', 'cuts.list']));
+  const tools = await withRetries('tools/list', () => toolName(client, ['trees.get', 'blobs.get', 'cuts.list', 'cuts.notes']));
 
   const docs = await entries(client, tools, CLI_SOURCE.docs);
   const api = await entries(client, tools, 'api/');
@@ -506,7 +618,10 @@ async function main() {
   const catalog = apiCatalog(raw, roles);
   const catBytes = canonicalPretty(catalog);
 
-  const released = await releasedCatalogs(client, tools, roles, RELEASE_CUT, catalog.api_version);
+  const found = [];
+  const released = await releasedCatalogs(client, tools, roles, RELEASE_CUT, catalog.api_version, found);
+  const details = await releaseDetails(client, tools, found);
+  const index = releasesIndex(details);
 
   const guide = [];
   let meta = null;
@@ -529,6 +644,10 @@ async function main() {
     { target: 'public/api/carbon-mcp-api.json', content: catBytes },
   ];
   for (const r of released) writes.push({ target: `public/api/carbon-mcp-api-${r.version}.json`, content: r.bytes });
+  writes.push({ target: 'public/cli/releases.json', content: `${JSON.stringify(index, null, 2)}\n` });
+  for (const d of details) {
+    if (d.surfaceBytes) writes.push({ target: `public/cli/surface-${d.version}.json`, content: d.surfaceBytes });
+  }
   if (catalog.api_version && !released.some((r) => r.version === catalog.api_version)) {
     writes.push({ target: `public/api/carbon-mcp-api-${catalog.api_version}.json`, content: catBytes });
   }
@@ -543,7 +662,7 @@ async function main() {
     total += Buffer.byteLength(w.content);
   }
   console.log(
-    `sync-cli: ${released.length} released catalog(s); ${process.env.CARBON_CLI_LANE ? `lane ${process.env.CARBON_CLI_LANE}` : `trunk revision ${docs.revision}`}; ${guide.length - 1} guide pages, ${catalog.tools.length} SCM tools (the role table names ${roles.size}; ${raw.tools.length} in the tree's catalog), catalog ${catalog.catalog_sha256.slice(0, 12)}; wrote ${writes.length} files, ${total} bytes`,
+    `sync-cli: ${released.length} released catalog(s), ${index.releases.length} release(s) in the index; ${process.env.CARBON_CLI_LANE ? `lane ${process.env.CARBON_CLI_LANE}` : `trunk revision ${docs.revision}`}; ${guide.length - 1} guide pages, ${catalog.tools.length} SCM tools (the role table names ${roles.size}; ${raw.tools.length} in the tree's catalog), catalog ${catalog.catalog_sha256.slice(0, 12)}; wrote ${writes.length} files, ${total} bytes`,
   );
 }
 
