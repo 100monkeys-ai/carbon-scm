@@ -67,12 +67,13 @@ carbon lane create fix/readme
 carbon patch -t repos/app --lane fix/readme --intent "docs: fix a typo" \
   --replace README.md --old "teh record" --new "the record"
 carbon lane diff fix/readme
-carbon materialize -t repos/app --lane fix/readme /tmp/app && (cd /tmp/app && make test)
-carbon lane land fix/readme --intent "docs: fix a typo"
+carbon materialize -t repos/app --lane fix/readme /tmp/app
+(cd /tmp/app && make test && carbon lane land fix/readme --intent "docs: fix a typo")
 ```
 
-`materialize` writes a verified, disposable copy for the build; nothing reads it
-back. See [Working with the record](/docs/cli/working-with-the-record).
+`materialize` writes a verified, disposable copy for the build. Its marker
+records the lane's composition hash, and `lane land`, run in the copy, sends it,
+so the landing is refused if another lane landed under this one after the test. See [Working with the record](/docs/cli/working-with-the-record).
 
 ## 5. Cut, render and push
 
