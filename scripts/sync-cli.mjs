@@ -219,7 +219,8 @@ export function specRoles(ch8) {
 
 const cell = (s) => escapeAngles(String(s ?? '').replace(/\s+/g, ' ').replace(/\|/g, '\\|').trim());
 
-function typeOf(s) {
+/** A schema's type as the API reference and the specification's argument tables write it. */
+export function typeOf(s) {
   if (!s || typeof s !== 'object') return '';
   if (Array.isArray(s.enum)) return s.enum.map((e) => `\`${JSON.stringify(e)}\``).join(' \\| ');
   if (s.const !== undefined) return `\`${JSON.stringify(s.const)}\``;

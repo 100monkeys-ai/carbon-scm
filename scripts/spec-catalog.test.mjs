@@ -1,0 +1,138 @@
+// Tests for the specification's catalog generator, scripts/spec-catalog.mjs,
+// and the one-time bootstrap that writes tool sections,
+// scripts/spec-tools-bootstrap.mjs (carbon-scm ADR-0009, Update of
+// 2026-12-20, second; zaru ITEM-1057). Run: npm test. No network.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { generateCatalog } from './spec-catalog.mjs';
+import { toolSection } from './spec-tools-bootstrap.mjs';
+import { canonicalPretty, surfaceHash } from './sync-cli.mjs';
+
+const CH8 = [
+  '## 8.2 The SCM tools and their roles',
+  '',
+  '| Role | SCM tools |',
+  '| --- | --- |',
+  '| viewer | every read: `trees.get`, `seats.list` |',
+  '| editor | every write: `lanes.land` |',
+  '',
+  '```carbon-api',
+  '{ "api_version": "4.0.0", "protocol_version": "2025-11-25" }',
+  '```',
+].join('\n');
+
+const catalog = () => ({
+  format: 'carbon-mcp-catalog/1',
+  api_version: '4.0.0',
+  protocol_version: '2025-11-25',
+  server: { name: 'carbon-forge', version: '1.0.0' },
+  prompts: [],
+  resources: { resources: [], templates: [] },
+  tools: [
+    {
+      name: 'lanes.land',
+      description: 'Land a lane. Refused when it conflicts.',
+      inputSchema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          label: { type: 'string', minLength: 1, maxLength: 200, description: 'The lane.' },
+          dry_run: { type: 'boolean', default: false },
+          mode: { enum: ['patch', 'replace'] },
+        },
+        required: ['label'],
+      },
+      annotations: { destructiveHint: false },
+    },
+    {
+      name: 'seats.list',
+      description: 'List seats.',
+      inputSchema: {
+        type: 'object',
+        properties: { include_retired: { type: 'boolean' }, labels: { type: 'array', items: { type: 'string' } } },
+      },
+      annotations: { readOnlyHint: true },
+    },
+    {
+      name: 'trees.get',
+      description: 'Read a tree.',
+      inputSchema: { type: 'object', properties: { path_or_id: { type: 'string' } }, required: ['path_or_id'] },
+    },
+  ],
+});
+
+const spec = (tools = catalog().tools, extra = '') => [
+  { path: 'spec/identity-tokens-and-reach', markdown: CH8 },
+  { path: 'spec/lanes', markdown: `# Lanes\n\n${tools.map((t) => toolSection(t)).join('\n\n')}\n${extra}` },
+];
+
+test('the round trip: sections written from a catalog generate that catalog, hash and bytes', () => {
+  const want = catalog();
+  const { catalog: got, problems } = generateCatalog(spec());
+  assert.deepEqual(problems, []);
+  assert.equal(got.catalog_sha256, surfaceHash(want));
+  assert.deepEqual(got.tools, [...want.tools].sort((a, b) => (a.name < b.name ? -1 : 1)));
+  assert.equal(got.format, 'carbon-mcp-catalog/1');
+  assert.equal(got.api_version, '4.0.0');
+  assert.equal(got.protocol_version, '2025-11-25');
+  assert.deepEqual(got.server, { name: 'carbon-scm-spec' });
+  assert.deepEqual(got.resources, { resources: [], templates: [] });
+  assert.deepEqual(got.prompts, []);
+  assert.equal(canonicalPretty(got), canonicalPretty(generateCatalog(spec([...want.tools].reverse())).catalog));
+});
+
+test('a section carries the description, the argument table and the normative block', () => {
+  const md = toolSection(catalog().tools[0]);
+  assert.match(md, /^#### `lanes\.land`\n/);
+  assert.match(md, /\nLand a lane\. Refused when it conflicts\.\n/);
+  assert.match(md, /\| Argument \| Type \| Required \| Default \|/);
+  assert.match(md, /\| `label` \| string \| yes \| — \|/);
+  assert.match(md, /\| `dry_run` \| boolean \| no \| `false` \|/);
+  assert.match(md, /```carbon-tool\n\{/);
+});
+
+test('a tool the role table names with no block is refused, naming it', () => {
+  const { catalog: got, problems } = generateCatalog(spec(catalog().tools.slice(0, 2)));
+  assert.equal(got, null);
+  assert.ok(problems.some((p) => p.includes('trees.get') && p.includes('no `carbon-tool` block')), problems.join('\n'));
+});
+
+test('a block for a tool the role table does not name is refused, naming it', () => {
+  const stray = { name: 'pages.create', description: 'Not SCM.', inputSchema: { type: 'object' } };
+  const { catalog: got, problems } = generateCatalog(spec([...catalog().tools, stray]));
+  assert.equal(got, null);
+  assert.ok(problems.some((p) => p.includes('pages.create') && p.includes('not in the role table')), problems.join('\n'));
+});
+
+test('two blocks for one tool are refused', () => {
+  const tools = catalog().tools;
+  const { catalog: got, problems } = generateCatalog(spec([...tools, tools[2]]));
+  assert.equal(got, null);
+  assert.ok(problems.some((p) => p.includes('trees.get') && p.includes('two')), problems.join('\n'));
+});
+
+test('a table that disagrees with its block is refused, naming the tool and the argument', () => {
+  const md = toolSection(catalog().tools[0])
+    .replace('| `label` | string | yes |', '| `label` | string | no |')
+    .replace('| `dry_run` | boolean |', '| `dry_run` | string |')
+    .replace(/\| `mode` \|[^\n]*\n/, '');
+  const pages = [
+    { path: 'spec/identity-tokens-and-reach', markdown: CH8 },
+    { path: 'spec/lanes', markdown: [md, toolSection(catalog().tools[1]), toolSection(catalog().tools[2])].join('\n\n') },
+  ];
+  const { catalog: got, problems } = generateCatalog(pages);
+  assert.equal(got, null);
+  const all = problems.join('\n');
+  assert.match(all, /lanes\.land: `label` is required by the block, but the table says no/);
+  assert.match(all, /lanes\.land: `dry_run` is boolean in the block, but the table says string/);
+  assert.match(all, /lanes\.land: `mode` is in the block, but not in the table/);
+});
+
+test('a specification without its carbon-api block is refused', () => {
+  const pages = spec();
+  pages[0] = { ...pages[0], markdown: CH8.replace(/```carbon-api[\s\S]*?```/, '') };
+  const { catalog: got, problems } = generateCatalog(pages);
+  assert.equal(got, null);
+  assert.ok(problems.some((p) => p.includes('carbon-api')), problems.join('\n'));
+});
