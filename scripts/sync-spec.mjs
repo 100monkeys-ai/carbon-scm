@@ -390,15 +390,37 @@ export class McpClient {
 
   async callTool(name, args) {
     const result = await this.request('tools/call', { name, arguments: args });
-    const text = (result?.content ?? []).filter((c) => c?.type === 'text').map((c) => c.text).join('');
-    if (result?.isError) throw new McpError(`${name}: ${text.slice(0, 300) || 'tool error'}`);
-    if (result?.structuredContent && typeof result.structuredContent === 'object') return result.structuredContent;
-    try {
-      return JSON.parse(text);
-    } catch {
-      throw new McpError(`${name}: the tool answered no JSON`);
-    }
+    for (const rider of toolRiders(result)) process.stderr.write(`carbon: ${rider}\n`);
+    return toolPayload(name, result);
   }
+}
+
+const textItems = (result) => (result?.content ?? []).filter((c) => c?.type === 'text').map((c) => c.text);
+
+/**
+ * A tool reply's payload, by the rule carbon-scm ITEM-17 set for the CLI
+ * (Carbon Forge ADR-0238 D4): structuredContent when the server sends it,
+ * else the first text item as JSON. An error's message is the first text item.
+ * The text items after the first are riders (toolRiders) and never part of it.
+ */
+export function toolPayload(name, result) {
+  const first = textItems(result)[0] ?? '';
+  if (result?.isError) throw new McpError(`${name}: ${first.slice(0, 300) || 'tool error'}`);
+  if (result?.structuredContent && typeof result.structuredContent === 'object') return result.structuredContent;
+  try {
+    return JSON.parse(first);
+  } catch {
+    throw new McpError(`${name}: the tool answered no JSON`);
+  }
+}
+
+/**
+ * The riders of a tool reply: its text items after the first (a seat token's
+ * working set, notices). callTool writes each to stderr as the CLI does, so a
+ * script never hides them.
+ */
+export function toolRiders(result) {
+  return textItems(result).slice(1);
 }
 
 export async function withRetries(label, fn) {
