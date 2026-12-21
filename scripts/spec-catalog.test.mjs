@@ -86,8 +86,11 @@ test('a section carries the description, the argument table and the normative bl
   const md = toolSection(catalog().tools[0]);
   assert.match(md, /^#### `lanes\.land`\n/);
   assert.match(md, /\nLand a lane\. Refused when it conflicts\.\n/);
-  assert.match(md, /\| Argument \| Type \| Required \| Default \|/);
-  assert.match(md, /\| `label` \| string \| yes \| — \|/);
+  assert.match(md, /\| Argument \| Type \| Required \| Default \| Meaning \|/);
+  // Each argument's meaning is its schema description, so the table says what the
+  // prose tables it replaces said.
+  assert.match(md, /\| `label` \| string \| yes \| — \| The lane\. \|/);
+  assert.match(md, /\| `dry_run` \| boolean \| no \| `false` \| {2}\|/);
   assert.match(md, /\| `dry_run` \| boolean \| no \| `false` \|/);
   assert.match(md, /```carbon-tool\n\{/);
 });

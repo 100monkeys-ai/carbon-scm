@@ -27,7 +27,7 @@ export const TOOL_FENCE = 'carbon-tool';
 
 const cell = (s) => escapeAngles(String(s ?? '').replace(/\s+/g, ' ').replace(/(?<!\\)\|/g, '\\|').trim());
 
-/** The argument table rows of an input schema: [name, type, required, default]. */
+/** The argument table rows of an input schema: [name, type, required, default, meaning]. */
 export function argumentRows(inputSchema) {
   const props = inputSchema?.properties ?? {};
   const required = new Set(inputSchema?.required ?? []);
@@ -38,6 +38,7 @@ export function argumentRows(inputSchema) {
       typeOf(props[name]) || 'any',
       required.has(name) ? 'yes' : 'no',
       props[name]?.default === undefined ? '—' : `\`${JSON.stringify(props[name].default)}\``,
+      props[name]?.description ?? '',
     ]);
 }
 
@@ -46,9 +47,9 @@ export function toolSection(tool, level = 4) {
   const rows = argumentRows(tool.inputSchema);
   const table = rows.length
     ? [
-        '| Argument | Type | Required | Default |',
-        '| --- | --- | --- | --- |',
-        ...rows.map(([n, t, r, d]) => `| \`${n}\` | ${cell(t)} | ${r} | ${d} |`),
+        '| Argument | Type | Required | Default | Meaning |',
+        '| --- | --- | --- | --- | --- |',
+        ...rows.map(([n, t, r, d, m]) => `| \`${n}\` | ${cell(t)} | ${r} | ${d} | ${cell(m)} |`),
       ].join('\n')
     : 'It takes no arguments.';
   return [
