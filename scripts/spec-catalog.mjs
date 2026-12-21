@@ -29,8 +29,8 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import { McpClient, SPEC_SOURCE, withRetries } from './sync-spec.mjs';
-import { canonicalPretty, sortKeys, specRoles, surfaceHash, typeOf } from './sync-cli.mjs';
-import { TOOL_FENCE } from './spec-tools-bootstrap.mjs';
+import { canonicalPretty, sortKeys, specRoles, surfaceHash } from './sync-cli.mjs';
+import { TOOL_FENCE, tableType } from './spec-tools-bootstrap.mjs';
 
 export const API_FENCE = 'carbon-api';
 const FORMAT = 'carbon-mcp-catalog/1';
@@ -54,7 +54,13 @@ function tableRows(text) {
   return rows;
 }
 
-const unescapeCell = (s) => s.replace(/\\\|/g, '|').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+/** A table cell's text as Markdown renders it: the page store escapes what it saves. */
+const unescapeCell = (s) =>
+  s
+    .replace(/\\([\\`*_{}\[\]()#+\-.!|<>~])/g, '$1')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
 
 /** Where a check of one block's table against the block fails. */
 function tableProblems(tool, sectionText) {
@@ -76,7 +82,7 @@ function tableProblems(tool, sectionText) {
     if (row.required !== want) {
       out.push(`${tool.name}: \`${name}\` is ${want === 'yes' ? 'required' : 'optional'} by the block, but the table says ${row.required}`);
     }
-    const type = typeOf(props[name]) || 'any';
+    const type = tableType(props[name]) || 'any';
     if (unescapeCell(row.type) !== unescapeCell(type)) {
       out.push(`${tool.name}: \`${name}\` is ${unescapeCell(type)} in the block, but the table says ${unescapeCell(row.type)}`);
     }

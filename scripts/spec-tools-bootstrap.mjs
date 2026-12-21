@@ -27,6 +27,19 @@ export const TOOL_FENCE = 'carbon-tool';
 
 const cell = (s) => escapeAngles(String(s ?? '').replace(/\s+/g, ' ').replace(/(?<!\\)\|/g, '\\|').trim());
 
+/** An enum longer than this reads as its size in a table; the block keeps every value. */
+export const TABLE_ENUM_MAX = 8;
+
+/** A schema's type as an argument table writes it: `typeOf`, with a long enum as its size. */
+export function tableType(s) {
+  if (!s || typeof s !== 'object') return '';
+  if (Array.isArray(s.enum) && s.enum.length > TABLE_ENUM_MAX) return `one of ${s.enum.length} values`;
+  if (s.type === 'array' && s.items && Array.isArray(s.items.enum) && s.items.enum.length > TABLE_ENUM_MAX) {
+    return `${tableType(s.items)}[]`;
+  }
+  return typeOf(s);
+}
+
 /** The argument table rows of an input schema: [name, type, required, default, meaning]. */
 export function argumentRows(inputSchema) {
   const props = inputSchema?.properties ?? {};
@@ -35,7 +48,7 @@ export function argumentRows(inputSchema) {
     .sort()
     .map((name) => [
       name,
-      typeOf(props[name]) || 'any',
+      tableType(props[name]) || 'any',
       required.has(name) ? 'yes' : 'no',
       props[name]?.default === undefined ? '—' : `\`${JSON.stringify(props[name].default)}\``,
       props[name]?.description ?? '',

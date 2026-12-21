@@ -139,3 +139,48 @@ test('a specification without its carbon-api block is refused', () => {
   assert.equal(got, null);
   assert.ok(problems.some((p) => p.includes('carbon-api')), problems.join('\n'));
 });
+
+test('a table as the page store saves it, with Markdown escapes, agrees with its block', () => {
+  const tool = {
+    name: 'trees.get',
+    description: 'Read a tree.',
+    inputSchema: {
+      type: 'object',
+      properties: { path_or_id: { type: 'string' }, only_paths: { type: 'array', items: { type: 'string' } } },
+      required: ['path_or_id'],
+    },
+  };
+  // The store escapes brackets and underscores in table cells when it saves a page.
+  const md = toolSection(tool).replace('| `only_paths` | string[] |', '| `only_paths` | string\\[\\] |');
+  assert.match(md, /string\\\[\\\]/);
+  const pages = [
+    { path: 'spec/identity-tokens-and-reach', markdown: CH8 },
+    {
+      path: 'spec/lanes',
+      markdown: [md, toolSection(catalog().tools[0]), toolSection(catalog().tools[1])].join('\n\n'),
+    },
+  ];
+  assert.deepEqual(generateCatalog(pages).problems, []);
+});
+
+test('a long enum reads as its size in the table, and the block keeps every value', () => {
+  const values = Array.from({ length: 20 }, (_, i) => `event.${i}`);
+  const tool = {
+    name: 'trees.get',
+    description: 'Read a tree.',
+    inputSchema: {
+      type: 'object',
+      properties: { path_or_id: { type: 'string' }, events: { type: 'array', items: { enum: values } } },
+      required: ['path_or_id'],
+    },
+  };
+  const md = toolSection(tool);
+  assert.match(md, /\| `events` \| one of 20 values\[\] \| no \|/);
+  assert.match(md, /"event\.19"/);
+  const pages = [
+    { path: 'spec/identity-tokens-and-reach', markdown: CH8 },
+    { path: 'spec/lanes', markdown: [md, toolSection(catalog().tools[0]), toolSection(catalog().tools[1])].join('\n\n') },
+  ];
+  assert.deepEqual(generateCatalog(pages).problems, []);
+});
+
