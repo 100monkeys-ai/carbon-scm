@@ -12,7 +12,8 @@ test('a trunk catalog at 1.10.0 against a server speaking 1.14.0 is drift, namin
   const msg = catalogDrift({ served: '1.14.0', published: '1.10.0', server });
   assert.match(msg, /speaks Carbon MCP API 1\.14\.0/);
   assert.match(msg, /api\/catalog\.json on the trunk of repos\/carbon-cli is 1\.10\.0/);
-  assert.match(msg, /recapture api\/catalog\.json on the CLI trunk/);
+  assert.match(msg, /the specification's `carbon-api` block in chapter 8\.2/);
+  assert.match(msg, /spec-catalog\.mjs/);
   assert.match(msg, new RegExp(server.replace(/\./g, '\\.')));
 });
 

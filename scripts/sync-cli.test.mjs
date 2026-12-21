@@ -230,3 +230,42 @@ test('two release cuts of one version fail the index', () => {
   const f = (name) => ({ cut: { name }, version: '1.0.0' });
   assert.throws(() => releasesIndex([f('1.0.0'), f('v1.0.0')]), /two release cuts name carbon 1.0.0/);
 });
+
+import { publishedCatalog } from './sync-cli.mjs';
+
+const generated = () => {
+  const c = apiCatalog(fixture(), specRoles(CH8));
+  return { ...c, server: { name: 'carbon-scm-spec' } };
+};
+
+test('the site publishes the catalog generated from the specification (ADR-0009, Update of 2026-12-20, second)', () => {
+  const spec = { catalog: generated(), problems: [] };
+  const cli = { ...fixture(), server: { name: 'captured', version: '9' } };
+  const out = publishedCatalog(spec, cli, specRoles(CH8));
+  assert.equal(out.server.name, 'carbon-scm-spec');
+  assert.equal(out.catalog_sha256, spec.catalog.catalog_sha256);
+});
+
+test('the site refuses a specification that states no catalog, naming its problems', () => {
+  assert.throws(
+    () => publishedCatalog({ catalog: null, problems: ['lanes.land: no block'] }, fixture(), specRoles(CH8)),
+    /the specification states no catalog:\n- lanes\.land: no block/,
+  );
+});
+
+test('the site refuses when the CLI carries a catalog other than the specification\'s', () => {
+  const cli = fixture();
+  cli.tools = cli.tools.map((t) => (t.name === 'lanes.land' ? { ...t, description: 'changed in Forge only' } : t));
+  assert.throws(
+    () => publishedCatalog({ catalog: generated(), problems: [] }, cli, specRoles(CH8)),
+    /api\/catalog\.json on the trunk of repos\/carbon-cli is [0-9a-f]{12}, but the specification's catalog is [0-9a-f]{12}: land the generated catalog on the CLI/,
+  );
+});
+
+test('the site refuses when the CLI names another API version than the specification', () => {
+  assert.throws(
+    () => publishedCatalog({ catalog: generated(), problems: [] }, { ...fixture(), api_version: '0.9.0' }, specRoles(CH8)),
+    /api\/catalog\.json on the trunk of repos\/carbon-cli names API 0\.9\.0, but the specification states 1\.0\.0/,
+  );
+});
+

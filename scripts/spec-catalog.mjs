@@ -166,6 +166,23 @@ export function generateCatalog(pages) {
   return { catalog: sortKeys(catalog), problems: [] };
 }
 
+/**
+ * The specification's pages as their Markdown, read over an initialized MCP
+ * client: the stored text, not sync-spec's rendering of it. `readTool` is the
+ * name the server offers pages.read under.
+ */
+export async function specPages(client, readTool = 'pages.read') {
+  const pages = [];
+  for (const p of SPEC_SOURCE.pages) {
+    const page = await withRetries(`pages.read ${p}`, () =>
+      client.callTool(readTool, { workspace: SPEC_SOURCE.workspace, instance: SPEC_SOURCE.instance, pathOrId: p }),
+    );
+    if (page?.path !== p) throw new Error(`pages.read ${p} answered page ${page?.path ?? 'none'}`);
+    pages.push({ path: p, markdown: page.content_md ?? page.body_md ?? page.content ?? '' });
+  }
+  return pages;
+}
+
 async function readPages(from) {
   if (from) {
     const files = (await fs.readdir(from)).filter((f) => f.endsWith('.md')).sort();
@@ -174,14 +191,7 @@ async function readPages(from) {
   const url = process.env.CARBON_MCP_URL || process.env.CARBON_SERVER || DEFAULT_MCP_URL;
   const client = new McpClient(url, process.env.CARBON_TOKEN || '');
   await withRetries('initialize', () => client.initialize());
-  const pages = [];
-  for (const p of SPEC_SOURCE.pages) {
-    const page = await withRetries(`pages.read ${p}`, () =>
-      client.callTool('pages.read', { workspace: SPEC_SOURCE.workspace, pathOrId: p }),
-    );
-    pages.push({ path: p, markdown: page.content_md ?? page.body_md ?? page.content ?? '' });
-  }
-  return pages;
+  return specPages(client);
 }
 
 async function main() {

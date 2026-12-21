@@ -3,10 +3,11 @@
  * The published catalog's drift check.
  *
  * carbon-scm.com publishes the Carbon MCP API catalog at
- * /api/carbon-mcp-api.json from `api/catalog.json` on the trunk of the code
- * tree `repos/carbon-cli` (scripts/sync-cli.mjs). That file is captured from a
- * server with `carbon api catalog`, so nothing moves it when the server's API
- * does. The reference server names the API version it implements as its
+ * /api/carbon-mcp-api.json as the specification generates it
+ * (scripts/spec-catalog.mjs; carbon-scm ADR-0009, Update of 2026-12-20,
+ * second), and sync-cli refuses unless `api/catalog.json` on the trunk of the
+ * code tree `repos/carbon-cli` is that catalog. Nothing moves either when the
+ * server's API does. The reference server names the API version it implements as its
  * `initialize` result's `_meta["carbon-scm.com/api"]` (carbon-scm ADR-0009,
  * Update of 2026-12-20; its serverInfo is its own), and its own CI fails when the catalog it
  * serves changes without that version moving. So the published catalog is the
@@ -41,7 +42,7 @@ export function catalogDrift({ served, published, server }) {
     return `${CLI_SOURCE.catalog} on the trunk of ${CLI_SOURCE.tree} names no api_version, so the published catalog cannot be checked against the Carbon MCP API ${served} that ${server} speaks.`;
   }
   if (served === published) return null;
-  const fix = `Fix: recapture ${CLI_SOURCE.catalog} on the CLI trunk (\`carbon api catalog\` against the server, with \`mcp_api_version!\` set to ${served}) and land it; the next deploy of carbon-scm.com publishes it.`;
+  const fix = `Fix: state the API the server speaks in the specification (the tools' \`carbon-tool\` blocks and the specification's \`carbon-api\` block in chapter 8.2, at ${served}), land the catalog scripts/spec-catalog.mjs generates from it as ${CLI_SOURCE.catalog} on the CLI trunk; the next deploy of carbon-scm.com publishes it.`;
   return `The reference server ${server} speaks Carbon MCP API ${served}, but ${CLI_SOURCE.catalog} on the trunk of ${CLI_SOURCE.tree} is ${published}${olderVersion(served, published) ? ', ahead of what any server speaks' : ''}: carbon-scm.com publishes a catalog that is not the API. ${fix}`;
 }
 

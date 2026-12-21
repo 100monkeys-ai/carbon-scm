@@ -17,7 +17,10 @@
  *
  *   content/docs/cli/*            the guide, links rewritten to /docs/cli/<page>
  *   content/docs/api/*            the API reference, one page per tool family
- *   public/api/carbon-mcp-api.json            the Carbon MCP API catalog
+ *   public/api/carbon-mcp-api.json            the Carbon MCP API catalog, as the
+ *                               specification generates it (scripts/spec-catalog.mjs;
+ *                               ADR-0009, Update of 2026-12-20, second): the
+ *                               sync fails unless api/catalog.json is that catalog
  *   public/api/carbon-mcp-api-<version>.json  the same, when it carries an api_version,
  *                               and the catalog of every Carbon MCP API version a
  *                               release cut carries, read at the newest such cut
@@ -155,6 +158,28 @@ export function apiCatalog(catalog, roles, current = null) {
   };
   out.catalog_sha256 = surfaceHash(out);
   return sortKeys(out);
+}
+
+/**
+ * The catalog carbon-scm.com publishes: the one the specification generates
+ * (scripts/spec-catalog.mjs; ADR-0009, Update of 2026-12-20, second), which
+ * the CLI must carry as api/catalog.json (ADR-0004 D6). `spec` is
+ * generateCatalog's answer, `cli` the CLI trunk's catalog. Fails, writing
+ * nothing, when the specification states no catalog, or when the CLI carries
+ * another API version or another set of tools than the specification states.
+ */
+export function publishedCatalog(spec, cli, roles) {
+  if (!spec?.catalog) throw new Error(`the specification states no catalog:\n- ${(spec?.problems ?? []).join('\n- ')}`);
+  const generated = spec.catalog;
+  const where = `${CLI_SOURCE.catalog} on the trunk of ${CLI_SOURCE.tree}`;
+  if ((cli.api_version ?? null) !== generated.api_version) {
+    throw new Error(`${where} names API ${cli.api_version ?? 'none'}, but the specification states ${generated.api_version}: land the generated catalog on the CLI (node scripts/spec-catalog.mjs -o api/catalog.json)`);
+  }
+  const carried = apiCatalog(cli, roles).catalog_sha256;
+  if (carried !== generated.catalog_sha256) {
+    throw new Error(`${where} is ${carried.slice(0, 12)}, but the specification's catalog is ${generated.catalog_sha256.slice(0, 12)}: land the generated catalog on the CLI (node scripts/spec-catalog.mjs -o api/catalog.json)`);
+  }
+  return generated;
 }
 
 export function checkCatalog(catalog) {
@@ -616,7 +641,9 @@ async function main() {
   if (!catEntry) throw new Error(`${CLI_SOURCE.tree} has no ${CLI_SOURCE.catalog}`);
   const raw = JSON.parse((await blob(client, tools, catEntry)).toString('utf8'));
   checkCatalog(raw);
-  const catalog = apiCatalog(raw, roles);
+  const { generateCatalog, specPages } = await import('./spec-catalog.mjs');
+  const readTool = (await withRetries('tools/list', () => toolName(client, ['pages.read'])))['pages.read'];
+  const catalog = publishedCatalog(generateCatalog(await specPages(client, readTool)), raw, roles);
   const catBytes = canonicalPretty(catalog);
 
   const found = [];
