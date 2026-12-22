@@ -17,9 +17,12 @@
 # workflow_dispatch is `manual`. There is no pull_request trigger on GitHub,
 # so there is no lane.updated here.
 #
-# Until the cutover this pipeline only shadows GitHub (zaru ADR-0229 D1.3):
-# a shadow run has no secret, so the state stops at its token check, after
-# the drift check's own tests, and GitHub's catalog-drift.yml stays the check.
+# Until the cutover this pipeline only shadows GitHub (Carbon Forge ADR-0229
+# D1.3): a shadow run reads no vault, and AEGIS refuses a step that names a
+# ((secret.…)) in such a run before its container starts. So the drift
+# check's own tests are DRIFT_TEST, which names no secret and runs in every
+# run, and DRIFT, the comparison that reads the token, needs it: in a shadow
+# run DRIFT is refused, and GitHub's catalog-drift.yml stays the check.
 #
 # The secret is named by vault path only, ((secret.PATH#FIELD)) (AEGIS
 # ADR-164 V4), read for the step and never logged; no value is in this file:
@@ -55,14 +58,15 @@ spec:
     labels:
       pipeline: ci
   spec:
-    initial_state: DRIFT
+    initial_state: DRIFT_TEST
     states:
       # ---- catalog-drift.yml drift ------------------------------------------
-      # catalog-drift.yml's steps in its order: the drift check's tests, then
-      # the comparison of the published catalog with the server's API.
-      DRIFT:
+      # catalog-drift.yml's steps in its order: the drift check's tests, in a
+      # state that names no secret, then the comparison of the published
+      # catalog with the server's API, which needs them.
+      DRIFT_TEST:
         kind: ContainerRun
-        name: drift
+        name: 'drift: test the drift check'
         image: ghcr.io/100monkeys-ai/mirror/public.ecr.aws/docker/library/node@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624
         shell: true
         command:
@@ -70,6 +74,23 @@ spec:
             set -eu
             cp -a /workspace/. /src/ && cd /src
             node --test scripts/catalog-drift.test.mjs
+        env:
+          CI: 'true'
+        volumes:
+          - { name: tree, mount_path: /workspace, read_only: true }
+        resources: { cpu: 1000, memory: 1Gi, timeout: 10m }
+        transitions: []
+
+      DRIFT:
+        kind: ContainerRun
+        name: drift
+        needs: [DRIFT_TEST]
+        image: ghcr.io/100monkeys-ai/mirror/public.ecr.aws/docker/library/node@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624
+        shell: true
+        command:
+          - |
+            set -eu
+            cp -a /workspace/. /src/ && cd /src
             [ -n "${CARBON_TOKEN:-}" ] || { echo "the Carbon read token is not set"; exit 1; }
             node scripts/catalog-drift.mjs
         env:

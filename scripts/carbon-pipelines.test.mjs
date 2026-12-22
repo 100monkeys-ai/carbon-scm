@@ -157,20 +157,33 @@ test('the ci runs on every landing, daily, and by hand', () => {
   assert.deepEqual(on.schedule, { cron: '47 6 * * *' });
 });
 
-test("the ci's DRIFT runs catalog-drift.yml's steps in its order, the test before the token check", () => {
-  const state = states(CI).DRIFT;
-  const text = command(state);
+// catalog-drift.yml's drift job tests the check, then compares the published
+// catalog with the server's API using the read token. A shadow run reads no
+// vault (Carbon Forge ADR-0229 D1.3), and AEGIS refuses a step that names a
+// ((secret.…)) in such a run before its container starts, so a test in the
+// token's step never runs. The test is DRIFT_TEST, which names no secret, and
+// DRIFT, the comparison, needs it: a shadow run still tests the check.
+test("the ci's DRIFT_TEST tests the drift check and names no secret, and DRIFT needs it", () => {
+  const doc = pipeline(CI);
+  const all = states(CI);
+  assert.equal(doc.spec.spec?.initial_state, 'DRIFT_TEST');
+  assert.ok(command(all.DRIFT_TEST).includes('node --test scripts/catalog-drift.test.mjs'));
+  assert.doesNotMatch(JSON.stringify(all.DRIFT_TEST), /\(\(secret\./, 'DRIFT_TEST names no secret');
+  assert.deepEqual(all.DRIFT?.needs, ['DRIFT_TEST']);
+  assert.ok(!command(all.DRIFT).includes('node --test'), 'DRIFT does not run the tests again');
+  for (const state of [all.DRIFT_TEST, all.DRIFT]) {
+    assert.equal(state.environment, undefined, 'the ci deploys nothing and names no environment');
+  }
+});
+
+test("the ci's DRIFT checks the token, then compares the published catalog with the server's API", () => {
+  const text = command(states(CI).DRIFT);
   let at = -1;
-  for (const step of [
-    'node --test scripts/catalog-drift.test.mjs',
-    '[ -n "${CARBON_TOKEN:-}" ]',
-    'node scripts/catalog-drift.mjs',
-  ]) {
+  for (const step of ['[ -n "${CARBON_TOKEN:-}" ]', 'node scripts/catalog-drift.mjs']) {
     const found = text.indexOf(step, at + 1);
     assert.ok(found > at, `DRIFT runs ${step} after the step before it`);
     at = found;
   }
-  assert.equal(state.environment, undefined, 'the ci deploys nothing and names no environment');
 });
 
 test('every image is pulled from our registry, pinned by digest', () => {
