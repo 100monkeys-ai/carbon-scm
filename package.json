@@ -13,7 +13,7 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "sync-cli": "node scripts/sync-cli.mjs",
-    "test": "node --test scripts/sync-cli.test.mjs scripts/catalog-drift.test.mjs scripts/projection-drift.test.mjs scripts/spec-catalog.test.mjs scripts/sync-spec.test.mjs",
+    "test": "node --test scripts/sync-cli.test.mjs scripts/catalog-drift.test.mjs scripts/projection-drift.test.mjs scripts/spec-catalog.test.mjs scripts/sync-spec.test.mjs scripts/carbon-pipelines.test.mjs",
     "sync": "npm run sync-spec && npm run sync-cli"
   },
   "dependencies": {
@@ -34,7 +34,8 @@
     "@types/react-dom": "^19.0.0",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.2",
-    "wrangler": "^4.0.0"
+    "wrangler": "^4.0.0",
+    "yaml": "^2.9.1"
   },
   "engines": {
     "node": ">=20"

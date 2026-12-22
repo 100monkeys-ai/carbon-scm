@@ -1,0 +1,114 @@
+# carbon-scm-site's deploy pipeline (zaru ITEM-1437; AEGIS ADR-149, deploys
+# key to cuts; Carbon Forge ADR-0216 and ADR-0217 D2.2, D3.6, D3.9): the job
+# of .github/workflows/deploy.yml translated onto AEGIS under the job's id in
+# capitals. It builds carbon-scm.com with OpenNext and deploys it to Workers.
+# scripts/carbon-pipelines.test.mjs reads this file and every GitHub
+# workflow, and fails on a GitHub job with neither a state here nor a reason.
+# Its name is the tree's and its own, `<tree>-<name>`: a pipeline name is
+# defined once in a workspace.
+#
+# The triggers. GitHub deploys on a push to main, which is a cut of this
+# tree's rendered phenotype: here cut.taken. GitHub's 30-minute schedule
+# syncs the projection (the specification, the CLI guide and the MCP API
+# catalog, read from the record, not from this tree) and deploys only when
+# its digest differs from the live site's (scripts/projection-drift.mjs).
+# GitHub's schedule builds main, the last cut; so does this one, `at:
+# latest_cut`, never the trunk, which may hold lanes landed but never cut
+# (zaru ITEM-1437 Q1). GitHub's workflow_dispatch is `manual`. A cut or a
+# manual run always deploys; a scheduled run deploys only when the
+# projection moved, as on GitHub: EVENT is the run's event, and
+# projection-drift.mjs treats every event but `schedule` as always deploying.
+#
+# Until the cutover this file deploys nothing: a shadow run has no
+# environment and no secret (zaru ADR-0229 D1.3), so the state stops at its
+# token check, after the install and the sync scripts' tests, and GitHub's
+# deploy.yml stays the deploy.
+#
+# The secrets are named by vault path only, ((secret.PATH#FIELD)) (AEGIS
+# ADR-164 V4), read for the step and never logged; no value is in this file:
+# the read-only Carbon token the sync reads the record with (GitHub's
+# CARBON_TOKEN) and the Cloudflare API token (GitHub's CLOUDFLARE_API_TOKEN).
+# The account id is no secret: the 100monkeys AI, Inc. account.
+#
+# Images: every image is pinned by digest through ghcr.io/100monkeys-ai/mirror:
+#   node 24   docker/library/node 24-bookworm   sha256:2eff7bfe…  (GitHub's setup-node names 22,
+#             which the mirror holds only on alpine; workerd and esbuild want glibc)
+name: carbon-scm-site-deploy
+
+on:
+  cut.taken: {}
+  schedule: { cron: '*/30 * * * *', at: latest_cut }
+  manual: {}
+
+# One deploy at a time, in order; a queued one waits rather than cancelling a
+# deploy halfway (deploy.yml's group deploy-carbon-scm-com).
+concurrency:
+  group: deploy-carbon-scm-com
+  cancel_in_progress: false
+
+spec:
+  apiVersion: 100monkeys.ai/v1
+  kind: Workflow
+  metadata:
+    name: carbon-scm-site-deploy
+    version: '1.0.0'
+    description: The carbon-scm-site deploy pipeline, translated from .github/workflows/deploy.yml.
+    labels:
+      pipeline: deploy
+  spec:
+    initial_state: DEPLOY
+    states:
+      # ---- deploy -----------------------------------------------------------
+      # deploy.yml's steps in its order: install, the sync scripts' tests,
+      # the sync, the decision, then, when it deploys, the digest, the
+      # typecheck and the OpenNext build and deploy.
+      DEPLOY:
+        kind: ContainerRun
+        name: deploy
+        environment: production
+        image: ghcr.io/100monkeys-ai/mirror/public.ecr.aws/docker/library/node@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624
+        shell: true
+        command:
+          - |
+            set -eu
+            cp -a /workspace/. /src/ && cd /src
+            npm install --no-audit --no-fund
+            npm test
+            [ -n "${CARBON_TOKEN:-}" ] || { echo "the Carbon read token is not set"; exit 1; }
+            [ -n "${CLOUDFLARE_API_TOKEN:-}" ] || { echo "the Cloudflare API token is not set"; exit 1; }
+            npm run sync
+            node scripts/projection-drift.mjs decide
+            if ! grep -qx 'deploy=true' "$GITHUB_OUTPUT"; then
+              echo "${EVENT}: the live site already serves this projection; nothing to deploy"
+              exit 0
+            fi
+            node scripts/projection-drift.mjs write
+            npm run typecheck
+            npm run deploy
+        env:
+          CI: 'true'
+          EVENT: '{{input.carbon_pipeline.event}}'
+          SITE_URL: https://carbon-scm.com
+          GITHUB_OUTPUT: /tmp/decide.out
+          # The 100monkeys AI, Inc. account, set so wrangler never has to choose one.
+          CLOUDFLARE_ACCOUNT_ID: 7f696bea9939feff1d6d2d902be9bc3c
+          CARBON_TOKEN: ((secret.carbon-scm-site/carbon#read_token))
+          CLOUDFLARE_API_TOKEN: ((secret.carbon-scm-site/cloudflare#api_token))
+          WRANGLER_SEND_METRICS: 'false'
+          NEXT_TELEMETRY_DISABLED: '1'
+        volumes:
+          - { name: tree, mount_path: /workspace, read_only: true }
+        resources: { cpu: 4000, memory: 8Gi, timeout: 30m }
+        cache:
+          key: npm-carbon-scm-site
+          restore_keys: [npm-]
+          paths: [/root/.npm]
+        network:
+          egress:
+            - preset: npm
+            # The sync reads the record over MCP.
+            - { host: 100monkeys-ai.carbonforge.dev, ports: [443], protocol: tls }
+            # The decision reads the live digest.
+            - { host: carbon-scm.com, ports: [443], protocol: tls }
+            - { host: api.cloudflare.com, ports: [443], protocol: tls }
+        transitions: []
