@@ -4,9 +4,11 @@
 //
 // .carbon/pipelines/carbon-scm-site-deploy.yaml is .github/workflows/deploy.yml
 // translated onto AEGIS: one inline manifest that Carbon Forge dispatches on
-// every cut, every 30 minutes on the newest cut, and by hand. These tests read
-// it as Carbon Forge's pipeline reader reads its envelope, and hold it to the
-// translation's rules:
+// every cut, every 30 minutes on the newest cut, and by hand.
+// .carbon/pipelines/carbon-scm-site-ci.yaml is .github/workflows/catalog-drift.yml
+// translated the same way (zaru ITEM-1545): on every landing, daily, and by
+// hand. These tests read each as Carbon Forge's pipeline reader reads its
+// envelope, and hold them to the translation's rules:
 //
 // - every job of every GitHub workflow has a state of the pipeline its
 //   workflow is translated into, or is named in ON_GITHUB with the reason it
@@ -14,7 +16,8 @@
 //   reason fails here;
 // - every image is pulled from our registry, pinned by digest;
 // - a scheduled run reads the newest cut, never the trunk (zaru ITEM-1437 Q1);
-// - the secrets are named by vault path only.
+// - the secrets are named by vault path only, and each pipeline names only
+//   the ones it reads.
 //
 // A pipeline's name is its tree's and its own, `<tree>-<name>`: Carbon Forge
 // defines a pipeline name once in a workspace. A job's state is its id in
@@ -31,17 +34,16 @@ import { parse } from 'yaml';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => readFileSync(path.join(root, file), 'utf8');
 
+const CI = 'carbon-scm-site-ci.yaml';
 const DEPLOY = 'carbon-scm-site-deploy.yaml';
-const PIPELINES = [DEPLOY];
+const PIPELINES = [CI, DEPLOY];
 
 // The pipeline each GitHub workflow is translated into.
-const PIPELINE_OF = { 'deploy.yml': DEPLOY };
+const PIPELINE_OF = { 'catalog-drift.yml': CI, 'deploy.yml': DEPLOY };
 
 // The GitHub jobs that stay on GitHub, each with its reason, keyed
 // `<workflow file>/<job id>`.
 const ON_GITHUB = {
-  'catalog-drift.yml/drift':
-    "a check of the published catalog, not a deploy: it moves to this tree's ci pipeline, not written yet",
   'verify-phenotype.yml/verify':
     "checks the SEAL trailers of the git phenotype's commit on GitHub's main; a Carbon run reads the record, not a git commit",
 };
@@ -52,12 +54,16 @@ const SECRETS = {
   CLOUDFLARE_API_TOKEN: '((secret.carbon-scm-site/cloudflare#api_token))',
 };
 
+// The ci's drift check reads the record with the same read-only Carbon token,
+// and nothing else.
+const CI_SECRETS = { CARBON_TOKEN: SECRETS.CARBON_TOKEN };
+
 const pipeline = (file) => parse(read(`.carbon/pipelines/${file}`));
 const states = (file) => pipeline(file).spec?.spec?.states ?? {};
 const command = (state) => (state?.command ?? []).join('\n');
 const stateOfJob = (job) => job.toUpperCase().replaceAll('-', '_');
 
-test('the pipelines are carbon-scm-site-deploy.yaml and nothing else', () => {
+test('the pipelines are carbon-scm-site-ci.yaml and carbon-scm-site-deploy.yaml, and nothing else', () => {
   assert.deepEqual(readdirSync(path.join(root, '.carbon/pipelines')).sort(), PIPELINES);
 });
 
@@ -70,6 +76,17 @@ test('the deploy is the envelope Carbon Forge reads, named <tree>-<name>, around
   const all = states(DEPLOY);
   assert.ok(Object.keys(all).includes(doc.spec.spec?.initial_state));
   assert.deepEqual(doc.concurrency, { group: 'deploy-carbon-scm-com', cancel_in_progress: false });
+});
+
+test('the ci is the envelope Carbon Forge reads, named <tree>-<name>, around an inline Workflow', () => {
+  const doc = pipeline(CI);
+  assert.deepEqual(Object.keys(doc).sort(), ['concurrency', 'name', 'on', 'spec']);
+  assert.equal(doc.name, 'carbon-scm-site-ci');
+  assert.equal(doc.spec.kind, 'Workflow');
+  assert.equal(doc.spec.metadata?.name, 'carbon-scm-site-ci');
+  const all = states(CI);
+  assert.ok(Object.keys(all).includes(doc.spec.spec?.initial_state));
+  assert.equal(doc.concurrency?.cancel_in_progress, false);
 });
 
 test('every GitHub job has its state, under its own name, or a reason it stays on GitHub', () => {
@@ -129,6 +146,33 @@ test("the deploy runs deploy.yml's steps in its order, deploying a schedule only
   assert.equal(state.environment, 'production');
 });
 
+// GitHub runs catalog-drift.yml on a push to main (a landing), daily at 06:47,
+// and by hand. The drift check reads the record, not this tree's cut, so the
+// schedule reads the trunk, as GitHub's reads main.
+test('the ci runs on every landing, daily, and by hand', () => {
+  const on = pipeline(CI).on;
+  assert.deepEqual(Object.keys(on).sort(), ['lane.landed', 'manual', 'schedule']);
+  assert.deepEqual(on['lane.landed'] ?? {}, {});
+  assert.deepEqual(on.manual ?? {}, {});
+  assert.deepEqual(on.schedule, { cron: '47 6 * * *' });
+});
+
+test("the ci's DRIFT runs catalog-drift.yml's steps in its order, the test before the token check", () => {
+  const state = states(CI).DRIFT;
+  const text = command(state);
+  let at = -1;
+  for (const step of [
+    'node --test scripts/catalog-drift.test.mjs',
+    '[ -n "${CARBON_TOKEN:-}" ]',
+    'node scripts/catalog-drift.mjs',
+  ]) {
+    const found = text.indexOf(step, at + 1);
+    assert.ok(found > at, `DRIFT runs ${step} after the step before it`);
+    at = found;
+  }
+  assert.equal(state.environment, undefined, 'the ci deploys nothing and names no environment');
+});
+
 test('every image is pulled from our registry, pinned by digest', () => {
   for (const file of PIPELINES) {
     for (const [name, state] of Object.entries(states(file))) {
@@ -143,4 +187,11 @@ test('the deploy names its secrets by vault path only', () => {
   assert.deepEqual(new Set(named), new Set(Object.values(SECRETS)));
   const env = states(DEPLOY).DEPLOY.env ?? {};
   for (const [name, ref] of Object.entries(SECRETS)) assert.equal(env[name], ref, `${name}`);
+});
+
+test('the ci names only the Carbon read token, by vault path only', () => {
+  const named = read(`.carbon/pipelines/${CI}`).match(/\(\(secret\.[^)]*\)\)/g) ?? [];
+  assert.deepEqual(new Set(named), new Set(Object.values(CI_SECRETS)));
+  const env = states(CI).DRIFT.env ?? {};
+  for (const [name, ref] of Object.entries(CI_SECRETS)) assert.equal(env[name], ref, `${name}`);
 });
