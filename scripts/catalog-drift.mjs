@@ -5,8 +5,9 @@
  * carbon-scm.com publishes the Carbon MCP API catalog at
  * /api/carbon-mcp-api.json as the specification generates it
  * (scripts/spec-catalog.mjs; carbon-scm ADR-0009, Update of 2026-12-20,
- * second), and sync-cli refuses unless `api/catalog.json` on the trunk of the
- * code tree `repos/carbon-cli` is that catalog. Nothing moves either when the
+ * second) and `api/catalog.json` on the trunk of the code tree
+ * `repos/carbon-cli` carries it; while the specification is ahead, sync-cli
+ * publishes the version the CLI carries. Nothing moves either when the
  * server's API does. The reference server names the API version it implements as its
  * `initialize` result's `_meta["carbon-scm.com/api"]` (carbon-scm ADR-0009,
  * Update of 2026-12-20; its serverInfo is its own), and its own CI fails when the catalog it

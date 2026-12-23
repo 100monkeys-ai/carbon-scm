@@ -262,10 +262,23 @@ test('the site refuses when the CLI carries a catalog other than the specificati
   );
 });
 
-test('the site refuses when the CLI names another API version than the specification', () => {
-  assert.throws(
-    () => publishedCatalog({ catalog: generated(), problems: [] }, { ...fixture(), api_version: '0.9.0' }, specRoles(CH8)),
-    /api\/catalog\.json on the trunk of repos\/carbon-cli names API 0\.9\.0, but the specification states 1\.0\.0/,
-  );
+test('the site refuses when the CLI names no API version, or one newer than the specification', () => {
+  for (const [api_version, named] of [['1.0.1', '1\\.0\\.1'], [null, 'none']]) {
+    assert.throws(
+      () => publishedCatalog({ catalog: generated(), problems: [] }, { ...fixture(), api_version }, specRoles(CH8)),
+      new RegExp(`api/catalog\\.json on the trunk of repos/carbon-cli names API ${named}, but the specification states 1\\.0\\.0`),
+    );
+  }
+});
+
+// zaru ITEM-1772: the specification moves first and the CLI follows, so a gap
+// between them is ordinary. It stopped every deploy, and with it the release
+// index, whatever had been released.
+test('a specification ahead of the CLI does not stop the site: it publishes the version the CLI carries', () => {
+  const roles = specRoles(`${CH8}\n| viewer | a later read: \`trees.later\` |`);
+  const ahead = { ...generated(), api_version: '1.1.0' };
+  const out = publishedCatalog({ catalog: ahead, problems: [] }, fixture(), roles);
+  assert.equal(out.api_version, '1.0.0');
+  assert.equal(out.catalog_sha256, apiCatalog(fixture(), specRoles(CH8)).catalog_sha256);
 });
 

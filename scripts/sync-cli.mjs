@@ -19,8 +19,11 @@
  *   content/docs/api/*            the API reference, one page per tool family
  *   public/api/carbon-mcp-api.json            the Carbon MCP API catalog, as the
  *                               specification generates it (scripts/spec-catalog.mjs;
- *                               ADR-0009, Update of 2026-12-20, second): the
- *                               sync fails unless api/catalog.json is that catalog
+ *                               ADR-0009, Update of 2026-12-20, second) and the
+ *                               CLI carries it in api/catalog.json. While the
+ *                               specification states a newer API version than the
+ *                               CLI carries, it is the CLI's; any other
+ *                               difference fails the sync
  *   public/api/carbon-mcp-api-<version>.json  the same, when it carries an api_version,
  *                               and the catalog of every Carbon MCP API version a
  *                               release cut carries, read at the newest such cut
@@ -164,14 +167,20 @@ export function apiCatalog(catalog, roles, current = null) {
  * The catalog carbon-scm.com publishes: the one the specification generates
  * (scripts/spec-catalog.mjs; ADR-0009, Update of 2026-12-20, second), which
  * the CLI must carry as api/catalog.json (ADR-0004 D6). `spec` is
- * generateCatalog's answer, `cli` the CLI trunk's catalog. Fails, writing
- * nothing, when the specification states no catalog, or when the CLI carries
- * another API version or another set of tools than the specification states.
+ * generateCatalog's answer, `cli` the CLI trunk's catalog.
+ *
+ * The specification moves first and the CLI follows. Until it does, the site
+ * publishes the older version the CLI carries, which its own lane landed from
+ * this generator, and the release index and the guide go on being published
+ * (zaru ITEM-1772). Fails, writing nothing, when the specification states no
+ * catalog, when the CLI names no API version or one the specification has not
+ * reached, or when the two state one version with different tools.
  */
 export function publishedCatalog(spec, cli, roles) {
   if (!spec?.catalog) throw new Error(`the specification states no catalog:\n- ${(spec?.problems ?? []).join('\n- ')}`);
   const generated = spec.catalog;
   const where = `${CLI_SOURCE.catalog} on the trunk of ${CLI_SOURCE.tree}`;
+  if (olderVersion(cli.api_version, generated.api_version)) return apiCatalog(cli, roles, generated.api_version);
   if ((cli.api_version ?? null) !== generated.api_version) {
     throw new Error(`${where} names API ${cli.api_version ?? 'none'}, but the specification states ${generated.api_version}: land the generated catalog on the CLI (node scripts/spec-catalog.mjs -o api/catalog.json)`);
   }
@@ -643,11 +652,17 @@ async function main() {
   checkCatalog(raw);
   const { generateCatalog, specPages } = await import('./spec-catalog.mjs');
   const readTool = (await withRetries('tools/list', () => toolName(client, ['pages.read'])))['pages.read'];
-  const catalog = publishedCatalog(generateCatalog(await specPages(client, readTool)), raw, roles);
+  const stated = generateCatalog(await specPages(client, readTool));
+  const catalog = publishedCatalog(stated, raw, roles);
   const catBytes = canonicalPretty(catalog);
+  // The role table is the specification's, so a catalog is judged against its version.
+  const current = stated.catalog.api_version;
+  if (catalog.api_version !== current) {
+    console.log(`sync-cli: WARNING: the specification states Carbon MCP API ${current}, but ${CLI_SOURCE.catalog} on the trunk of ${CLI_SOURCE.tree} is ${catalog.api_version}; publishing ${catalog.api_version} until the generated catalog lands on the CLI (node scripts/spec-catalog.mjs -o api/catalog.json)`);
+  }
 
   const found = [];
-  const released = await releasedCatalogs(client, tools, roles, RELEASE_CUT, catalog.api_version, found);
+  const released = await releasedCatalogs(client, tools, roles, RELEASE_CUT, current, found);
   const details = await releaseDetails(client, tools, found);
   const index = releasesIndex(details);
 
