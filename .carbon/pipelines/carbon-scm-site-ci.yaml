@@ -11,10 +11,10 @@
 # every compared commit would disagree and the tree could never cut over. This
 # pipeline names no secret.
 #
-# The triggers. A cut, which GitHub runs as a push to main: the comparison is
-# made on cuts (ADR-0229 D2). Every landing, with no paths filter (the
-# zaru-fleet coordinator, 2026-12-22, on zaru ITEM-1089), and `manual`, which
-# is how a lane runs it.
+# The triggers. A cut's candidate (cut.prepared), with no paths filter, so what
+# is cut has been tested first, and `manual`, which is how a lane runs it. A
+# landing starts nothing, and neither does the cut itself (zaru ITEM-1341,
+# 2026-12-25).
 #
 # scripts/carbon-pipelines.test.mjs reads this file. Its name is the tree's
 # and its own, `<tree>-<name>`: a pipeline name is defined once in a
@@ -27,11 +27,10 @@
 name: carbon-scm-site-ci
 
 on:
-  lane.landed: {}
-  cut.taken: {}
+  cut.prepared: {}
   manual: {}
 
-# A run's group is its revision: a landing, a cut and a manual run on the
+# A run's group is its revision: a candidate's run and a manual run on the
 # same revision queue rather than cancel one another.
 concurrency:
   group: 'carbon-scm-site-ci-rev-{{input.carbon_pipeline.revision_id}}'

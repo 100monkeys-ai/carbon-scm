@@ -151,13 +151,12 @@ test("the deploy runs deploy.yml's steps in its order, deploying a schedule only
   assert.equal(state.environment, 'production');
 });
 
-// The comparison with GitHub is made on cuts (Carbon Forge ADR-0229 D2): a
-// cut starts the ci here and reaches GitHub as a push to main. Both sides run
-// on every one, so neither has a paths filter: a commit with one side missing
-// keeps the tree from cutting over (D3).
-test('the ci runs on every landing, on every cut, and by hand', () => {
+// A cut's candidate starts the ci, so what is cut has been tested; a landing
+// and the cut itself start none (zaru ITEM-1341). No paths filter: GitHub runs
+// on every push to main, a cut's.
+test('the ci runs on every candidate of a cut, and by hand', () => {
   const on = pipeline(CI).on;
-  assert.deepEqual(Object.keys(on).sort(), ['cut.taken', 'lane.landed', 'manual']);
+  assert.deepEqual(Object.keys(on).sort(), ['cut.prepared', 'manual']);
   for (const [event, filter] of Object.entries(on)) assert.deepEqual(filter ?? {}, {}, event);
 });
 
