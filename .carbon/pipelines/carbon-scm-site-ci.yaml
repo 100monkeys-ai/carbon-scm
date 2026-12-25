@@ -1,36 +1,25 @@
-# carbon-scm-site's ci pipeline (zaru ITEM-1545; Carbon Forge ADR-0216 and
-# ADR-0217 D2.2, D3.6; zaru ADR-0229): the job of
-# .github/workflows/catalog-drift.yml translated onto AEGIS under the job's id
-# in capitals. It tests the drift check, then checks that the Carbon MCP API
-# catalog carbon-scm.com publishes is the API the reference server speaks.
-# scripts/carbon-pipelines.test.mjs reads this file and every GitHub
-# workflow, and fails on a GitHub job with neither a state here nor a reason.
-# Its name is the tree's and its own, `<tree>-<name>`: a pipeline name is
-# defined once in a workspace.
+# carbon-scm-site's ci pipeline (zaru ITEM-1545, ITEM-1683; Carbon Forge
+# ADR-0216 and ADR-0217 D2.2; Carbon Forge ADR-0229): the tests of
+# .github/workflows/catalog-drift.yml's drift check, run on AEGIS. The check
+# itself, which compares the published Carbon MCP API catalog with the
+# reference server, is carbon-scm-site-drift.yaml.
 #
-# The triggers. GitHub runs the check on a push to main that touches
-# scripts/ or the workflow: here lane.landed, on every landing, with no paths
-# filter (the zaru-fleet coordinator, 2026-12-22, on zaru ITEM-1089). GitHub's
-# daily run at 06:47 catches the CLI tree's changes, which are another
-# tree's: here `schedule`. The check reads the record, not this tree's cut,
-# so the schedule reads the trunk, as GitHub's reads main. GitHub's
-# workflow_dispatch is `manual`. There is no pull_request trigger on GitHub,
-# so there is no lane.updated here.
+# Two pipelines for one GitHub job, because until the cutover this one shadows
+# GitHub (ADR-0229 D1.3): a shadow run reads no vault, so AEGIS refuses a step
+# that names a ((secret.…)), and the whole run then ends failed. The
+# comparison with GitHub reads a run's conclusion, so with the check in here
+# every compared commit would disagree and the tree could never cut over. This
+# pipeline names no secret.
 #
-# Until the cutover this pipeline only shadows GitHub (Carbon Forge ADR-0229
-# D1.3): a shadow run reads no vault, and AEGIS refuses a step that names a
-# ((secret.…)) in such a run before its container starts. So the drift
-# check's own tests are DRIFT_TEST, which names no secret and runs in every
-# run, and DRIFT, the comparison that reads the token, needs it: in a shadow
-# run DRIFT is refused, and GitHub's catalog-drift.yml stays the check.
+# The triggers. A cut, which GitHub runs as a push to main: the comparison is
+# made on cuts (ADR-0229 D2). Every landing, with no paths filter (the
+# zaru-fleet coordinator, 2026-12-22, on zaru ITEM-1089), and `manual`, which
+# is how a lane runs it.
 #
-# The secret is named by vault path only, ((secret.PATH#FIELD)) (AEGIS
-# ADR-164 V4), read for the step and never logged; no value is in this file:
-# the read-only Carbon token the deploy's sync reads the record with
-# (GitHub's CARBON_TOKEN).
-#
-# The scripts the check runs import node's built-in modules alone, so, as on
-# GitHub, nothing is installed.
+# scripts/carbon-pipelines.test.mjs reads this file. Its name is the tree's
+# and its own, `<tree>-<name>`: a pipeline name is defined once in a
+# workspace. The scripts it runs import node's built-in modules alone, so, as
+# on GitHub, nothing is installed.
 #
 # Images: every image is pinned by digest through ghcr.io/100monkeys-ai/mirror:
 #   node 24   docker/library/node 24-bookworm   sha256:2eff7bfe…  (GitHub's setup-node names 22,
@@ -39,11 +28,11 @@ name: carbon-scm-site-ci
 
 on:
   lane.landed: {}
-  schedule: { cron: '47 6 * * *' }
+  cut.taken: {}
   manual: {}
 
-# A run's group is its revision: a landing, the day's run and a manual run on
-# the same revision queue rather than cancel one another.
+# A run's group is its revision: a landing, a cut and a manual run on the
+# same revision queue rather than cancel one another.
 concurrency:
   group: 'carbon-scm-site-ci-rev-{{input.carbon_pipeline.revision_id}}'
   cancel_in_progress: false
@@ -54,16 +43,13 @@ spec:
   metadata:
     name: carbon-scm-site-ci
     version: '1.0.0'
-    description: The carbon-scm-site ci pipeline, translated from .github/workflows/catalog-drift.yml.
+    description: The tests of carbon-scm-site's catalog drift check, from .github/workflows/catalog-drift.yml.
     labels:
       pipeline: ci
   spec:
     initial_state: DRIFT_TEST
     states:
-      # ---- catalog-drift.yml drift ------------------------------------------
-      # catalog-drift.yml's steps in its order: the drift check's tests, in a
-      # state that names no secret, then the comparison of the published
-      # catalog with the server's API, which needs them.
+      # catalog-drift.yml's first step: the drift check's tests.
       DRIFT_TEST:
         kind: ContainerRun
         name: 'drift: test the drift check'
@@ -79,28 +65,4 @@ spec:
         volumes:
           - { name: tree, mount_path: /workspace, read_only: true }
         resources: { cpu: 1000, memory: 1Gi, timeout: 10m }
-        transitions: []
-
-      DRIFT:
-        kind: ContainerRun
-        name: drift
-        needs: [DRIFT_TEST]
-        image: ghcr.io/100monkeys-ai/mirror/public.ecr.aws/docker/library/node@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624
-        shell: true
-        command:
-          - |
-            set -eu
-            cp -a /workspace/. /src/ && cd /src
-            [ -n "${CARBON_TOKEN:-}" ] || { echo "the Carbon read token is not set"; exit 1; }
-            node scripts/catalog-drift.mjs
-        env:
-          CI: 'true'
-          CARBON_TOKEN: ((secret.carbon-scm-site/carbon#read_token))
-        volumes:
-          - { name: tree, mount_path: /workspace, read_only: true }
-        resources: { cpu: 1000, memory: 1Gi, timeout: 10m }
-        network:
-          egress:
-            # The check reads the record and the server's API over MCP.
-            - { host: 100monkeys-ai.carbonforge.dev, ports: [443], protocol: tls }
         transitions: []

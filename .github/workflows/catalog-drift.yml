@@ -10,10 +10,9 @@ name: Catalog drift
 # daily run rather than by a push here.
 on:
   push:
+    # No paths filter: a cut of the Carbon tree is a push here, and one with no
+    # run has nothing to be compared with (Carbon Forge ADR-0229 D2, D3).
     branches: [main]
-    paths:
-      - 'scripts/**'
-      - '.github/workflows/catalog-drift.yml'
   schedule:
     - cron: '47 6 * * *'
   workflow_dispatch:

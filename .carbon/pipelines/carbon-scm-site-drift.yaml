@@ -1,0 +1,72 @@
+# carbon-scm-site's drift pipeline (zaru ITEM-1545, ITEM-1683; Carbon Forge
+# ADR-0216 and ADR-0217 D2.2, D3.6): the comparison of
+# .github/workflows/catalog-drift.yml's drift job on AEGIS, that the Carbon
+# MCP API catalog carbon-scm.com publishes is the API the reference server
+# speaks. The check's own tests are carbon-scm-site-ci.yaml, which names no
+# secret; that file says why there are two.
+#
+# The triggers. GitHub's daily run at 06:47 catches the CLI tree's changes,
+# which are another tree's: here `schedule`. The check reads the record, not
+# this tree's cut, so the schedule reads the trunk, as GitHub's reads main.
+# GitHub's workflow_dispatch is `manual`. It starts on no landing and no cut:
+# until the cutover those are shadow runs, which read no vault (Carbon Forge
+# ADR-0229 D1.3), so AEGIS would refuse each one. A scheduled run is one too,
+# so until then GitHub's catalog-drift.yml stays the check.
+#
+# The secret is named by vault path only, ((secret.PATH#FIELD)) (AEGIS
+# ADR-164 V4), read for the step and never logged; no value is in this file:
+# the read-only Carbon token the deploy's sync reads the record with
+# (GitHub's CARBON_TOKEN).
+#
+# The script imports node's built-in modules alone, so nothing is installed.
+#
+# Images: every image is pinned by digest through ghcr.io/100monkeys-ai/mirror:
+#   node 24   docker/library/node 24-bookworm   sha256:2eff7bfe…  (GitHub's setup-node names 22,
+#             which the mirror holds only on alpine; the deploy runs the same image)
+name: carbon-scm-site-drift
+
+on:
+  schedule: { cron: '47 6 * * *' }
+  manual: {}
+
+# A run's group is its revision: the day's run and a manual run on the same
+# revision queue rather than cancel one another.
+concurrency:
+  group: 'carbon-scm-site-drift-rev-{{input.carbon_pipeline.revision_id}}'
+  cancel_in_progress: false
+
+spec:
+  apiVersion: 100monkeys.ai/v1
+  kind: Workflow
+  metadata:
+    name: carbon-scm-site-drift
+    version: '1.0.0'
+    description: The carbon-scm-site catalog drift check, translated from .github/workflows/catalog-drift.yml.
+    labels:
+      pipeline: drift
+  spec:
+    initial_state: DRIFT
+    states:
+      # catalog-drift.yml's drift job, without its tests.
+      DRIFT:
+        kind: ContainerRun
+        name: drift
+        image: ghcr.io/100monkeys-ai/mirror/public.ecr.aws/docker/library/node@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624
+        shell: true
+        command:
+          - |
+            set -eu
+            cp -a /workspace/. /src/ && cd /src
+            [ -n "${CARBON_TOKEN:-}" ] || { echo "the Carbon read token is not set"; exit 1; }
+            node scripts/catalog-drift.mjs
+        env:
+          CI: 'true'
+          CARBON_TOKEN: ((secret.carbon-scm-site/carbon#read_token))
+        volumes:
+          - { name: tree, mount_path: /workspace, read_only: true }
+        resources: { cpu: 1000, memory: 1Gi, timeout: 10m }
+        network:
+          egress:
+            # The check reads the record and the server's API over MCP.
+            - { host: 100monkeys-ai.carbonforge.dev, ports: [443], protocol: tls }
+        transitions: []
