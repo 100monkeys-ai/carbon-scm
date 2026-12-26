@@ -10,6 +10,7 @@
     "primitives",
     "protocol",
     "cli",
+    "claude-code",
     "api",
     "operations",
     "---Project---",

@@ -1,0 +1,144 @@
+---
+title: Carbon in Claude Code
+description: Install the carbon plugin for Claude Code, so that the main agent and every helper agent work on a Carbon SCM server, each in a session of its own.
+---
+
+The plugin `carbon` connects [Claude Code](https://code.claude.com) to a Carbon SCM server. You install it once, and the main agent and every helper agent it starts can work with your code there.
+
+- **Each agent has a session of its own.** The record shows which agent did what.
+- **No agent holds a token.** One program on your computer, [`carbon`](/docs/cli), holds them in memory and passes the calls on.
+- **No shell is needed for Carbon.** Agents read, change, land and publish code with tools, not commands.
+
+The plugin is open source under Apache 2.0: [github.com/100monkeys-ai/carbon-plugin](https://github.com/100monkeys-ai/carbon-plugin).
+
+## What you need
+
+- **Claude Code 2.1.328 or later.** Check with `claude --version`: an older one may ignore that it is too old.
+- **Linux or macOS.** The plugin has not been tried on Windows.
+- **`carbon` 5.3.0 or later** on your `PATH`: see [Install](/docs/cli/install). If you have an older one, run `carbon upgrade`.
+- **A profile for a seat.** A seat is the place an agent works from, with rights of its own. The plugin never works with your own sign-in, because an agent would then look like you.
+
+Today the server is [Carbon Forge](https://carbonforge.dev). Make the seat and its grant there ([how](https://carbonforge.dev/docs/p/guides/seats)), then sign in and make the profile:
+
+```sh
+carbon auth login
+carbon -w <workspace-uuid> config profiles create main --grant <grant-uuid> --activate
+```
+
+This prints `ready` when that profile is there and has a seat, and otherwise says what is missing. It does not see whether you are signed in:
+
+```sh
+carbon mcp proxy --agents --check --main main && echo ready
+```
+
+## Install
+
+In Claude Code:
+
+```text
+/plugin marketplace add 100monkeys-ai/carbon-plugin
+/plugin install carbon@100monkeys-ai
+/plugin configure carbon@100monkeys-ai
+/reload-plugins
+```
+
+`/plugin configure` asks five questions. You can leave every one as it is, if the profile `carbon` uses by default has a seat. `/reload-plugins` starts the plugin with your answers. If it stops and says that this would cost an uncached request, enter `/reload-plugins --force`.
+
+| Question | If you leave it |
+| --- | --- |
+| Profile for the main agent | The profile `carbon` uses by default. It needs a seat |
+| Profile for helper agents | The main agent's profile. Each helper still has a session of its own |
+| Profiles by type of helper | None |
+| Folder for copies | The folder `carbon` in your home folder |
+| Ask me before landing and publishing | Yes |
+
+To change an answer later, use the last two commands again. A repository you open cannot change your answers.
+
+**If you use many helpers:** a seat has a limit on how many sessions it can have at once. A helper past that limit is refused, and told so. Raise the seat's limit on the server, or make a second seat for helpers and enter its profile.
+
+## What agents can do
+
+Agents get the server's own tools, as far as the seat's grant allows. The [MCP API reference](/docs/api) lists those of Carbon SCM. The plugin adds six:
+
+| Tool | What it does |
+| --- | --- |
+| `materialize` | Writes a read-only copy of a code tree into the folder for copies, so the agent can read and search it |
+| `discard` | Deletes such a copy |
+| `patch` | Changes code on a lane |
+| `land` | Lands a lane, if it still is what was tested |
+| `publish` | Renders a cut and queues the push of its code trees to their Git remotes. The agent has to name each tree with its remote, or nothing is pushed |
+| `watch` | Waits until a pipeline's run has ended |
+
+Agents are never offered a tool that makes or ends tokens. Through the plugin they cannot start programs, sign in or out, change the settings of `carbon`, or upgrade it.
+
+Before its first other call in a workspace, an agent has to read the workspace's grounding: the text that tells agents how work is done there. The same holds after Claude Code has compacted the agent's context, because the text is gone from it then. Until the agent has read it, its calls are refused. Only reading and acknowledging notices is let through before that.
+
+A long text that has not changed is given to an agent once, and again after it changed or the context was compacted. An agent that no longer has it asks for it with `whole: true`.
+
+## What asks you first
+
+Claude Code asks you each time an agent wants to:
+
+- land a lane, or undo a change that has landed;
+- review or approve something;
+- make a cut, or go back to an earlier one;
+- render or push the Git archive, or change where it is pushed;
+- start an import from Git;
+- publish a site;
+- start a pipeline by hand, or resume one.
+
+A call that would write code straight to the trunk, without a lane, is refused.
+
+**Nobody is asked before an agent writes a page.** In a public workspace, anyone can read that page at once.
+
+Where nobody can answer, as with `claude -p`, a call that asks is refused.
+
+You can switch the questions off with the last of the five answers above. What the seat may do on the server then decides alone, and code can be written to the trunk without a lane where the server allows it.
+
+## The folder for copies
+
+The plugin's tools read and write files only inside this one folder, and you choose it.
+
+- **A copy is for reading.** Agents change code on a lane, never in the copy.
+- **`patch` may take new files from this folder**, but no file of a copy. So put nothing there that must not end up in your code.
+- **`discard` deletes only copies that `materialize` made for an agent.** A copy you made yourself stays.
+
+## Take the shell away
+
+An agent with a shell can use your sign-in without the plugin. A plugin cannot change what Claude Code allows, but your settings can. Two files are ready to use. Read them first, and merge them with the settings you have.
+
+| File | For | What it does |
+| --- | --- | --- |
+| [`settings/person.json`](https://github.com/100monkeys-ai/carbon-plugin/blob/main/settings/person.json) | You, in `~/.claude/settings.json` | Takes away the shell and other ways to run programs. Claude Code asks you about anything not listed |
+| [`settings/company.json`](https://github.com/100monkeys-ai/carbon-plugin/blob/main/settings/company.json) | An administrator, in `managed-settings.json` | The same, but anything not listed is refused. Switches the plugin on for everybody. Allows hooks, skills, agents and MCP servers only from this plugin, and no other marketplace |
+
+- **Tests and builds** then run in a pipeline on the lane.
+- **Landing under the company file.** That file refuses whatever would ask a person. So agents cannot land, review, approve, publish, or start a pipeline by hand while `ask` is `true` in it. Pipelines that a lane's update starts still run. Set `ask` to `false` when the seats' own rights are enough for you.
+- **Do not put back a command that can run other commands**, such as `python`, `node`, `npm`, `make`, `env` or `ssh`. Each of them is a whole shell.
+- **If you chose another folder for copies,** change its path in the `Read(...)` rule too.
+- **MCP servers you added yourself** keep working under the file for a person. One that can run programs gives the shell back.
+
+For a helper, the plugin brings the agent type `carbon:worker`. It has no shell and writes no files, whatever your settings are.
+
+## What it does not do
+
+- Agents under one user of a computer are told apart, not walled off from each other.
+- Install only plugins you trust. If this plugin's hooks are switched off, another plugin's hooks can call its tools under a false name. The company file closes this.
+- The program knows that an agent was given the grounding, not that it understood it.
+
+## Updates
+
+Each published change is a new version. Claude Code does not update the plugin by itself unless you switch that on.
+
+- **By itself:** open `/plugin`, then **Marketplaces**, then `100monkeys-ai`, and turn on auto-update.
+- **By hand:** run `claude plugin update carbon@100monkeys-ai` in your shell.
+
+`carbon` itself is updated apart, with `carbon upgrade`.
+
+## If something is refused
+
+| The agent says | What to do |
+| --- | --- |
+| There are no Carbon tools, or `carbon` is missing or too old | Install or upgrade `carbon` to 5.3.0 or later, then start Claude Code again |
+| A call came without an id, or no hook said who made it | Look in `/plugin` whether `carbon` is switched on, and in `/hooks` for its hooks |
+| This version of the harness is not supported | Claude Code changed something the plugin needs. [Open an issue](https://github.com/100monkeys-ai/carbon-plugin/issues) |
