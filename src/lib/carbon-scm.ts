@@ -77,7 +77,7 @@ export const SPLIT_LICENSING_TIERS: LicensingTier[] = [
     id: 'specification',
     layer: 'Specification',
     license: 'CC BY 4.0 + Apache 2.0 + Patent Licence',
-    components: 'Normative specification chapters 0–11 · test vectors',
+    components: 'Normative specification chapters 0–13 · test vectors',
     summary: 'An open specification: the text under CC BY 4.0, its code samples and test vectors under Apache 2.0, and a royalty-free patent licence to implement it.',
     guarantees: [
       'Anyone may implement it, royalty-free',
