@@ -429,9 +429,15 @@ export const CLI_SURFACE = 'cli-surface.json';
  * descriptions pointing at carbon-scm.com, without moving the version (Jeshua,
  * 2026-12-12: "keep version 1.0.0 because nobody is using it anyway except for
  * us"). Release cut v1.0.0's subset hashes to 57e7cfe8…; it is superseded.
+ *
+ * 4.0.0: release cuts 4.0.0 (2b13decd…) and 5.0.0 (38a68b75…) both carry it;
+ * they differ in trees.apply_patch's `replaces`. Carbon Forge serves and
+ * records 4.0.0 as 38a68b75…, and 4.1.0 names that catalog since
+ * (carbon-scm ITEM-49). A cut never moves, so 4.0.0's is named here.
  */
 export const RESTATED = new Map([
   ['1.0.0', new Set(['57e7cfe84d2d083cafa67d2517f205b0962e535bd8e8983f532fa451bb2d72dc'])],
+  ['4.0.0', new Set(['2b13decd56ccbb313d8892dd5a2a8a300949022dc1f65f5d2a4c4b635ba21a95'])],
 ]);
 
 /** Whether an older release cut's catalog of `version` may differ from the newest's. */

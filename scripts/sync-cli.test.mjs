@@ -123,6 +123,9 @@ test('the reference says a server names the API version it implements in _meta, 
 test('only a named restatement lets two release cuts of one API version differ', () => {
   assert.equal(isRestated('1.0.0', '57e7cfe84d2d083cafa67d2517f205b0962e535bd8e8983f532fa451bb2d72dc'), true);
   assert.equal(isRestated('1.0.0', 'a'.repeat(64)), false);
+  // carbon-scm ITEM-49: release cut 4.0.0's catalog, superseded by 5.0.0's.
+  assert.equal(isRestated('4.0.0', '2b13decd56ccbb313d8892dd5a2a8a300949022dc1f65f5d2a4c4b635ba21a95'), true);
+  assert.equal(isRestated('4.1.0', '2b13decd56ccbb313d8892dd5a2a8a300949022dc1f65f5d2a4c4b635ba21a95'), false);
   assert.equal(isRestated('1.1.0', '57e7cfe84d2d083cafa67d2517f205b0962e535bd8e8983f532fa451bb2d72dc'), false);
 });
 
