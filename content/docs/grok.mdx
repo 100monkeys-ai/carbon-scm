@@ -1,0 +1,106 @@
+---
+title: Carbon in Grok
+description: Install the carbon plugin for the Grok CLI, so that the coordinator and every helper agent work on a Carbon SCM server, each in a session of its own.
+---
+
+The plugin `carbon` connects the Grok CLI to a Carbon SCM server. It is the same plugin as [for Claude Code](/docs/claude-code) and [for Codex](/docs/codex), with files of its own for Grok.
+
+- **Each agent has a session of its own.** That holds for the coordinator and for each helper. The record shows which agent did what.
+- **No agent holds a token.** One program on your computer, [`carbon`](/docs/cli), holds them in memory and passes the calls on.
+- **No shell is needed for Carbon.** Agents read, change, land and publish code with tools, not commands.
+
+Agents are told apart, but [not walled off from each other](#what-it-does-not-protect-against).
+
+The plugin is open source under Apache 2.0: [github.com/100monkeys-ai/carbon-plugin](https://github.com/100monkeys-ai/carbon-plugin).
+
+## What you need
+
+- **Grok 2.0.15.** The plugin was made for this version.
+- **Linux or macOS.** The plugin has not been tried on Windows.
+- **`carbon` 5.5.0 or later** on your `PATH`: see [Install](/docs/cli/install). If you have an older one, run `carbon upgrade`.
+- **A profile for a seat.** A seat is the place an agent works from, with rights of its own. The plugin never works with your own sign-in, because an agent would then look like you.
+
+Today the server is [Carbon Forge](https://carbonforge.dev). Make the seat and its grant there ([how](https://carbonforge.dev/docs/p/guides/seats)), then sign in and make the profile:
+
+```sh
+carbon auth login
+carbon -w <workspace-uuid> config profiles create main --grant <grant-uuid> --activate
+```
+
+This prints `ready` when that profile is there and has a seat, and otherwise says what is missing. It does not see whether you are signed in:
+
+```sh
+carbon mcp proxy --agents --check && echo ready
+```
+
+## Install
+
+In your shell:
+
+```sh
+grok plugin install 100monkeys-ai/carbon-plugin#grok --trust
+```
+
+`#grok` is the folder of the plugin that is made for Grok. `--trust` lets its hooks and its program run, so look at the [files](https://github.com/100monkeys-ai/carbon-plugin/tree/main/grok) first if you want to know what they do.
+
+Then start Grok in the folder you work in. **Its hooks run only in a folder you trust.** If Grok does not ask you, enter `/hooks-trust`. The hooks tell the program which agent makes a call. Until they run, every Carbon call is refused.
+
+## Which seat an agent works on
+
+Your settings of `carbon` and the environment Grok is started in decide:
+
+| Agent | Profile |
+| --- | --- |
+| Coordinator | The one `carbon` uses by default. `carbon config profiles activate <name>` chooses it. `CARBON_PROFILE` in the environment comes before it |
+| Helper agents | The one that `CARBON_HELPERS` names in the environment. Without it, the coordinator's |
+
+Either way each helper has a session of its own. A seat has a limit on how many sessions it can have at once. A helper past that limit is refused, and told so.
+
+## What agents can do
+
+They get the same tools as [in Claude Code](/docs/claude-code#what-agents-can-do).
+
+The plugin brings a type of helper, `carbon:worker`. It has Carbon's tools and can read files. It has no shell and cannot write files.
+
+Before its first other call in a workspace, an agent has to read the workspace's grounding: the text that tells agents how work is done there. The same holds after Grok has compacted the agent's context.
+
+Grok shortens a long answer. So the grounding comes in parts of at most 19,000 bytes, one call each. In the middle of each part stands a code, and the agent gets the next part for it. Its other calls are refused until every code came back. Only reading and acknowledging notices is let through before that.
+
+## How it knows which agent calls
+
+Before each Carbon call, a hook of the plugin learns from Grok which agent makes it, and puts a ticket into the call. The program takes the ticket out again. A ticket holds once, for that agent and that call. A call without a good ticket is refused, and what an agent writes about its own name is not read.
+
+The tickets lie in the plugin's own data folder, which only your user can open. They hold no token, and nothing that can be read of what a call says.
+
+## What it does not protect against
+
+**An agent with a shell, or one that may write files anywhere, can forge a ticket and so act under another agent's name.** Such an agent can do what your user on the computer can do. The plugin tells agents apart, so that the record is right when they work as they should. It does not wall them off from each other.
+
+The helper type `carbon:worker` has neither a shell nor a way to write files. The coordinator has what your Grok settings give it.
+
+What a seat may do on the server holds in any case.
+
+## What asks you first
+
+That is up to your permission settings in Grok. The plugin cannot enforce them, and settings that approve everything ask you nothing. A call that would write code straight to the trunk, without a lane, is refused in any case.
+
+**Nobody is asked before an agent writes a page.** In a public workspace, anyone can read that page at once.
+
+## Updates
+
+In your shell:
+
+```sh
+grok plugin update carbon
+```
+
+Then start Grok again. `carbon` itself is updated apart, with `carbon upgrade`.
+
+## If something is refused
+
+| The agent says | What to do |
+| --- | --- |
+| There are no Carbon tools, or a profile is missing or has no seat | Do what Grok shows when it starts, then start it again |
+| No hook said which agent made the call | Enter `/hooks-trust`, and look in `/hooks` whether the plugin's hooks are switched on |
+| The call is larger than what Grok shows a hook | Grok shows a hook at most 128 KiB of a call. The agent has to send the change in smaller parts |
+| This version of Grok may not be supported | Grok changed something the plugin needs. [Open an issue](https://github.com/100monkeys-ai/carbon-plugin/issues) |
