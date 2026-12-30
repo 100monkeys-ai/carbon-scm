@@ -221,6 +221,33 @@ test('a bare release cut 2.0.0 produces its catalog, and v-named cuts still do',
   assert.equal(r3.notes, '### feat\n\n- feat(cli): carbon upgrade\n\n### fix\n\n- fix: a thing\n');
 });
 
+test('the index names every MAJOR a release accepts, and null for a release that carries no such file', async () => {
+  const cuts = [
+    { name: '3.1.0', snapshot_id: 's2', created_at: '2026-12-21T00:00:00Z' },
+    { name: '3.0.0', snapshot_id: 's1', created_at: '2026-12-20T00:00:00Z' },
+  ];
+  const majors = (v) => Buffer.from(JSON.stringify(v));
+  const at = (file) => ({
+    s2: { 'api/catalog.json': catalogBytes('3.0.0'), 'release/api-majors.json': file },
+    s1: { 'api/catalog.json': catalogBytes('3.0.0') },
+  });
+  const found = () => cuts.map((cut) => ({ cut, version: cut.name, api_version: '3.0.0' }));
+  const good = majors({ format: 'carbon-release-api-majors/1', api_majors: [3, 4] });
+  const index = releasesIndex(await releaseDetails(fakeClient(cuts, at(good), {}), TOOLS, found()));
+  assert.deepEqual(index.releases.map((r) => r.api_majors), [[3, 4], null]);
+
+  for (const bad of [
+    { format: 'other/1', api_majors: [3, 4] },
+    { format: 'carbon-release-api-majors/1', api_majors: ['3'] },
+    { format: 'carbon-release-api-majors/1', api_majors: [4, 5] },
+  ]) {
+    await assert.rejects(
+      releaseDetails(fakeClient(cuts, at(majors(bad)), {}), TOOLS, found()),
+      /release cut 3\.1\.0: release\/api-majors\.json/,
+    );
+  }
+});
+
 test('release notes group the intents, without their lane prefix', () => {
   assert.equal(releaseNotes([]), '');
   assert.equal(

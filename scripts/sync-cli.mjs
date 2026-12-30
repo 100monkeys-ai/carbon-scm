@@ -31,7 +31,9 @@
  *                               version and the API version are separate)
  *   public/cli/releases.json    the release index (ADR-0004, Update 2026-12-19):
  *                               every release cut, newest first, with the CLI
- *                               version, the API version its catalog names, its
+ *                               version, the API version its catalog names, the
+ *                               API MAJORs it accepts (its
+ *                               release/api-majors.json) or null, its
  *                               date, its notes (cuts.notes from the release
  *                               before, on repos/carbon-cli), where its assets
  *                               download, and its CLI surface or null. `carbon
@@ -539,10 +541,34 @@ export function releaseNotes(changesets) {
     .join('\n');
 }
 
+const API_MAJORS = 'release/api-majors.json';
+const API_MAJORS_FORMAT = 'carbon-release-api-majors/1';
+
+/**
+ * The Carbon MCP API MAJORs a release accepts, as its cut names them in
+ * release/api-majors.json (ADR-0004 D4, Update of 2026-12-29); null for a cut
+ * from before the file, which accepts its api_version's MAJOR alone. Fails on
+ * a file that does not name that one too.
+ */
+async function releaseMajors(client, tools, f) {
+  const { entries: es } = await entries(client, tools, API_MAJORS, { snapshot_id: f.cut.snapshot_id });
+  const e = es.find((x) => x.path === API_MAJORS);
+  if (!e) return null;
+  const v = JSON.parse((await blob(client, tools, e)).toString('utf8'));
+  const where = `release cut ${f.cut.name}: ${API_MAJORS}`;
+  if (v.format !== API_MAJORS_FORMAT) throw new Error(`${where} is format ${v.format}, not ${API_MAJORS_FORMAT}`);
+  const own = Number(String(f.api_version ?? '').split('.')[0]);
+  if (!Array.isArray(v.api_majors) || !v.api_majors.every(Number.isInteger) || !v.api_majors.includes(own)) {
+    throw new Error(`${where} must list whole numbers, the MAJOR of its catalog's API ${f.api_version} among them`);
+  }
+  return v.api_majors;
+}
+
 /**
  * The release index: one entry per release cut, newest first. `found` is
- * [{ cut, version, api_version, notes, surface }] (surface: whether the cut
- * carries cli-surface.json). Two release cuts of one version fail.
+ * [{ cut, version, api_version, api_majors, notes, surface }] (surface:
+ * whether the cut carries cli-surface.json). Two release cuts of one version
+ * fail.
  */
 export function releasesIndex(found) {
   const seen = new Set();
@@ -553,6 +579,7 @@ export function releasesIndex(found) {
     releases.push({
       version: f.version,
       api_version: f.api_version ?? null,
+      api_majors: f.api_majors ?? null,
       date: f.cut.created_at ?? null,
       cut: f.cut.name,
       assets_url: `${MIRROR}/releases/download/nn/${f.cut.name}/`,
@@ -583,7 +610,8 @@ export async function releaseDetails(client, tools, found) {
       const s = JSON.parse(surfaceBytes.toString('utf8'));
       if (s.format !== SURFACE_FORMAT) throw new Error(`release cut ${f.cut.name}: ${CLI_SURFACE} is format ${s.format}, not ${SURFACE_FORMAT}`);
     }
-    out.push({ ...f, notes, surface: Boolean(surfaceBytes), surfaceBytes });
+    const api_majors = await releaseMajors(client, tools, f);
+    out.push({ ...f, api_majors, notes, surface: Boolean(surfaceBytes), surfaceBytes });
   }
   return out;
 }
