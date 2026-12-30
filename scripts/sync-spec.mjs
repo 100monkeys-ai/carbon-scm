@@ -440,7 +440,7 @@ export async function withRetries(label, fn) {
 }
 
 /** The spec names tools `family.verb`; an MCP transport MAY expose them as `family_verb`. */
-async function resolveReadTool(client) {
+export async function resolveReadTool(client) {
   let cursor;
   const names = new Set();
   do {

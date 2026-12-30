@@ -16,19 +16,24 @@
  * its block, and writes nothing then.
  *
  * Usage:
- *   node scripts/spec-catalog.mjs [--from <dir>] [-o <file>] [--check <catalog.json>]
+ *   node scripts/spec-catalog.mjs [--from <dir> | --lane <label>] [-o <file>] [--check <catalog.json>]
  *   --from   read the specification's Markdown from a directory (as sync-spec
  *            writes it to content/spec/) instead of over MCP
+ *   --lane   read each page as this open lane of the specification's workspace
+ *            has it, instead of the trunk (zaru ITEM-2491)
  *   -o       write the catalog there (default: stdout)
  *   --check  compare its catalog_sha256 with a catalog file's, exit 1 if they differ
+ * The catalog is alone on stdout. Its catalog_sha256, and the size and SHA-256
+ * of the file, go to stderr.
  * Environment (without --from): CARBON_MCP_URL or CARBON_SERVER, CARBON_TOKEN, as sync-spec.
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-import { McpClient, SPEC_SOURCE, withRetries } from './sync-spec.mjs';
+import { McpClient, SPEC_SOURCE, resolveReadTool, withRetries } from './sync-spec.mjs';
 import { canonicalPretty, sortKeys, specRoles, surfaceHash } from './sync-cli.mjs';
 import { TOOL_FENCE, tableType } from './spec-tools-bootstrap.mjs';
 
@@ -169,21 +174,28 @@ export function generateCatalog(pages) {
 /**
  * The specification's pages as their Markdown, read over an initialized MCP
  * client: the stored text, not sync-spec's rendering of it. `readTool` is the
- * name the server offers pages.read under.
+ * name the server offers pages.read under. With `lane`, each page is read as
+ * that open lane has it; a page in conflict there has no text and is refused.
  */
-export async function specPages(client, readTool = 'pages.read') {
+export async function specPages(client, readTool = 'pages.read', lane = undefined) {
   const pages = [];
   for (const p of SPEC_SOURCE.pages) {
     const page = await withRetries(`pages.read ${p}`, () =>
-      client.callTool(readTool, { workspace: SPEC_SOURCE.workspace, instance: SPEC_SOURCE.instance, pathOrId: p }),
+      client.callTool(readTool, {
+        workspace: SPEC_SOURCE.workspace,
+        instance: SPEC_SOURCE.instance,
+        pathOrId: p,
+        ...(lane === undefined ? {} : { lane }),
+      }),
     );
+    if (page?.conflict) throw new Error(`pages.read ${p}: the page is in conflict on the lane ${lane}; resolve it there first`);
     if (page?.path !== p) throw new Error(`pages.read ${p} answered page ${page?.path ?? 'none'}`);
     pages.push({ path: p, markdown: page.content_md ?? page.body_md ?? page.content ?? '' });
   }
   return pages;
 }
 
-async function readPages(from) {
+async function readPages(from, lane) {
   if (from) {
     const files = (await fs.readdir(from)).filter((f) => f.endsWith('.md')).sort();
     return Promise.all(files.map(async (f) => ({ path: f, markdown: await fs.readFile(path.join(from, f), 'utf8') })));
@@ -191,7 +203,8 @@ async function readPages(from) {
   const url = process.env.CARBON_MCP_URL || process.env.CARBON_SERVER || DEFAULT_MCP_URL;
   const client = new McpClient(url, process.env.CARBON_TOKEN || '');
   await withRetries('initialize', () => client.initialize());
-  return specPages(client);
+  const readTool = await withRetries('tools/list', () => resolveReadTool(client));
+  return specPages(client, readTool, lane);
 }
 
 async function main() {
@@ -200,12 +213,22 @@ async function main() {
     const i = args.indexOf(flag);
     return i >= 0 ? args[i + 1] : undefined;
   };
-  const { catalog, problems } = generateCatalog(await readPages(opt('--from')));
+  const lane = opt('--lane');
+  if (args.includes('--lane')) {
+    // Never the trunk in place of a lane that was meant.
+    if (!lane || lane.startsWith('-')) throw new Error('--lane needs the label of a lane');
+    if (args.includes('--from')) throw new Error('--lane reads over MCP and --from reads a directory; name one of them');
+  }
+  const { catalog, problems } = generateCatalog(await readPages(opt('--from'), lane));
   if (!catalog) throw new Error(`the specification states no catalog:\n- ${problems.join('\n- ')}`);
   const text = canonicalPretty(catalog);
   const out = opt('-o');
   if (out) await fs.writeFile(out, text);
   else if (!opt('--check')) process.stdout.write(text);
+  const sha256 = crypto.createHash('sha256').update(text).digest('hex');
+  console.error(`spec-catalog: Carbon MCP API ${catalog.api_version}, ${catalog.tools.length} tools, from ${lane ? `the lane ${lane}` : (opt('--from') ?? 'the trunk')}`);
+  console.error(`spec-catalog: catalog_sha256 ${catalog.catalog_sha256}`);
+  console.error(`spec-catalog: file sha256 ${sha256}, ${Buffer.byteLength(text)} bytes`);
   const check = opt('--check');
   if (check) {
     const other = JSON.parse(await fs.readFile(check, 'utf8'));

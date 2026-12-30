@@ -1,0 +1,112 @@
+# carbon-scm-site's catalog pipeline (zaru ITEM-2491; carbon-scm ADR-0004 D6
+# and ADR-0009, Updates of 2026-12-20): it generates the Carbon MCP API catalog
+# from the specification as an open lane has it, with scripts/spec-catalog.mjs,
+# and gives the file back. That file is api/catalog.json of repos/carbon-cli.
+#
+# By hand only, with two inputs:
+#   spec_lane         the lane of the specification to read
+#   composition_hash  that lane's composition_hash, as lanes.get answers it now
+# A run by hand is one run per pipeline, subject and inputs (Carbon SCM
+# R12.3a), and the subject is this tree, not the specification. Asked again
+# after the lane has changed, the same lane name alone would answer the run
+# before; with the new hash it is a new run. The step prints the hash and does
+# not compare it with the lane, so read it again after the run: if it moved,
+# run again.
+#
+# The step first checks that the inputs have the form Carbon gives them: a lane
+# label, and 64 hex characters.
+#
+# Start it on the trunk, without `lane`: the lane it reads is an input, and the
+# scripts are the trunk's.
+#
+# What comes back, in the step's output:
+#   stdout  the file, whole, and nothing else
+#   stderr  its catalog_sha256, and the size and SHA-256 of the file. The
+#           SHA-256 is what trees.get answers for the entry once the file is
+#           stored unchanged.
+# When the generator refuses the specification, the step fails, stdout is empty
+# and stderr lists every problem.
+#
+# A step's record keeps the first 64 KiB and the last 192 KiB of stdout. A file
+# larger than both together would come back without its middle, so the step
+# fails and says so. The file is also kept as the run's artifact `catalog`.
+#
+# The secret is named by vault path only, ((secret.PATH#FIELD)) (AEGIS
+# ADR-164 V4), read for the step and never logged; no value is in this file:
+# the read-only Carbon token the drift check reads the record with. A lane is
+# read by members of its workspace, also where the workspace is public.
+#
+# The scripts import node's built-in modules alone, so nothing is installed.
+#
+# Images: every image is pinned by digest through ghcr.io/100monkeys-ai/mirror:
+#   node 24   docker/library/node 24-bookworm   sha256:2eff7bfe…  (as the drift check)
+name: carbon-scm-site-catalog
+
+on:
+  manual:
+    inputs:
+      spec_lane:
+        description: The open lane of the specification to generate the catalog from.
+        required: true
+      composition_hash:
+        description: That lane's composition_hash as lanes.get answers it now. A changed lane has another hash, and so gets a new run.
+        required: true
+
+# Runs on the same revision queue rather than cancel one another.
+concurrency:
+  group: 'carbon-scm-site-catalog-rev-{{input.carbon_pipeline.revision_id}}'
+  cancel_in_progress: false
+
+spec:
+  apiVersion: 100monkeys.ai/v1
+  kind: Workflow
+  metadata:
+    name: carbon-scm-site-catalog
+    version: '1.0.0'
+    description: Generates the Carbon MCP API catalog from a lane of the specification.
+    labels:
+      pipeline: catalog
+  spec:
+    initial_state: CATALOG
+    states:
+      CATALOG:
+        kind: ContainerRun
+        name: catalog
+        image: ghcr.io/100monkeys-ai/mirror/public.ecr.aws/docker/library/node@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624
+        shell: true
+        command:
+          - |
+            set -eu
+            export LC_ALL=C
+            lane_ok=yes
+            case "$SPEC_LANE" in '' | [!a-z0-9]* | *[!a-z0-9._/-]* | */[!a-z0-9]* | */) lane_ok=no ;; esac
+            [ "${#SPEC_LANE}" -le 255 ] || lane_ok=no
+            [ "$lane_ok" = yes ] || { echo "spec_lane does not have the form of a lane label" >&2; exit 1; }
+            hash_ok=yes
+            case "$COMPOSITION_HASH" in *[!0-9a-f]*) hash_ok=no ;; esac
+            [ "${#COMPOSITION_HASH}" -eq 64 ] || hash_ok=no
+            [ "$hash_ok" = yes ] || { echo "composition_hash does not have the form of a composition_hash: 64 hex characters" >&2; exit 1; }
+            cp -a /workspace/. /src/ && cd /src
+            [ -n "${CARBON_TOKEN:-}" ] || { echo "the Carbon read token is not set" >&2; exit 1; }
+            echo "asked for the lane $SPEC_LANE at $COMPOSITION_HASH" >&2
+            mkdir -p /out
+            node scripts/spec-catalog.mjs --lane "$SPEC_LANE" -o /out/catalog.json
+            [ "$(wc -c < /out/catalog.json)" -le 262144 ] || { echo "the file is larger than the 262144 bytes a step's record keeps, so it is not printed; it is in the run's artifact catalog" >&2; exit 1; }
+            cat /out/catalog.json
+        env:
+          CI: 'true'
+          SPEC_LANE: '{{input.manual.spec_lane}}'
+          COMPOSITION_HASH: '{{input.manual.composition_hash}}'
+          CARBON_TOKEN: ((secret.carbon-scm-site/carbon#read_token))
+        volumes:
+          - { name: tree, mount_path: /workspace, read_only: true }
+        resources: { cpu: 1000, memory: 1Gi, timeout: 10m }
+        artifacts:
+          name: catalog
+          paths: [/out/catalog.json]
+          expire_in: 30d
+        network:
+          egress:
+            # The generator reads the specification over MCP.
+            - { host: 100monkeys-ai.carbonforge.dev, ports: [443], protocol: tls }
+        transitions: []

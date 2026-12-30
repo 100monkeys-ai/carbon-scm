@@ -7,9 +7,11 @@
 // every cut, every 30 minutes on the newest cut, and by hand.
 // .github/workflows/catalog-drift.yml is translated the same way into two
 // (zaru ITEM-1545, ITEM-1683): .carbon/pipelines/carbon-scm-site-ci.yaml, the
-// drift check's tests, on every landing and cut and by hand, and
+// script tests that need no package, on every cut's candidate and by hand, and
 // .carbon/pipelines/carbon-scm-site-drift.yaml, the check itself, which reads
-// a secret, daily and by hand. These tests read each as Carbon Forge's pipeline reader reads its
+// a secret, daily and by hand. .carbon/pipelines/carbon-scm-site-catalog.yaml
+// has no GitHub workflow: by hand, it generates the API catalog from a
+// specification lane (zaru ITEM-2491). These tests read each as Carbon Forge's pipeline reader reads its
 // envelope, and hold them to the translation's rules:
 //
 // - every job of every GitHub workflow has a state of the pipeline its
@@ -36,10 +38,11 @@ import { parse } from 'yaml';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => readFileSync(path.join(root, file), 'utf8');
 
+const CATALOG = 'carbon-scm-site-catalog.yaml';
 const CI = 'carbon-scm-site-ci.yaml';
 const DEPLOY = 'carbon-scm-site-deploy.yaml';
 const DRIFT = 'carbon-scm-site-drift.yaml';
-const PIPELINES = [CI, DEPLOY, DRIFT];
+const PIPELINES = [CATALOG, CI, DEPLOY, DRIFT];
 
 // The pipeline each GitHub workflow is translated into.
 const PIPELINE_OF = { 'catalog-drift.yml': DRIFT, 'deploy.yml': DEPLOY };
@@ -66,7 +69,7 @@ const states = (file) => pipeline(file).spec?.spec?.states ?? {};
 const command = (state) => (state?.command ?? []).join('\n');
 const stateOfJob = (job) => job.toUpperCase().replaceAll('-', '_');
 
-test('the pipelines are carbon-scm-site-ci.yaml, -deploy.yaml and -drift.yaml, and nothing else', () => {
+test('the pipelines are carbon-scm-site-catalog.yaml, -ci.yaml, -deploy.yaml and -drift.yaml, and nothing else', () => {
   assert.deepEqual(readdirSync(path.join(root, '.carbon/pipelines')).sort(), PIPELINES);
 });
 
@@ -81,8 +84,12 @@ test('the deploy is the envelope Carbon Forge reads, named <tree>-<name>, around
   assert.deepEqual(doc.concurrency, { group: 'deploy-carbon-scm-com', cancel_in_progress: false });
 });
 
-test('the ci and the drift check are each the envelope Carbon Forge reads, named <tree>-<name>, around an inline Workflow', () => {
-  for (const [file, name] of [[CI, 'carbon-scm-site-ci'], [DRIFT, 'carbon-scm-site-drift']]) {
+test('the catalog, the ci and the drift check are each the envelope Carbon Forge reads, named <tree>-<name>, around an inline Workflow', () => {
+  for (const [file, name] of [
+    [CATALOG, 'carbon-scm-site-catalog'],
+    [CI, 'carbon-scm-site-ci'],
+    [DRIFT, 'carbon-scm-site-drift'],
+  ]) {
     const doc = pipeline(file);
     assert.deepEqual(Object.keys(doc).sort(), ['concurrency', 'name', 'on', 'spec']);
     assert.equal(doc.name, name);
@@ -178,15 +185,35 @@ test("the drift check runs on GitHub's schedule and by hand, and on no landing o
 // a step that names a ((secret.…)) in such a run before its container starts,
 // which fails the run. The comparison reads the run's conclusion, so a ci
 // that named one would disagree with GitHub on every commit.
-test("the ci tests the drift check, names no secret, and so can pass in a shadow run", () => {
-  const all = states(CI);
-  assert.deepEqual(Object.keys(all), ['DRIFT_TEST']);
-  assert.ok(command(all.DRIFT_TEST).includes('node --test scripts/catalog-drift.test.mjs'));
+test('the ci names no secret, and so can pass in a shadow run', () => {
   assert.doesNotMatch(JSON.stringify(pipeline(CI)), /\(\(secret\./);
 });
 
-test('the ci and the drift check deploy nothing and name no environment', () => {
-  for (const file of [CI, DRIFT]) {
+// The ci installs nothing, so it runs each file of `npm test` but this one,
+// which reads YAML with the yaml package. A test file added to `npm test` and
+// not to the ci fails here.
+test('the ci runs every test file of npm test that needs no package, and installs nothing', () => {
+  const filesOf = (text) => text.match(/scripts\/[a-z-]+\.test\.mjs/g) ?? [];
+  const all = states(CI);
+  assert.deepEqual(Object.keys(all), ['SCRIPT_TESTS']);
+  const text = command(all.SCRIPT_TESTS);
+  assert.match(text, /^node --test /m);
+  assert.doesNotMatch(text, /\bnpm\b/);
+  assert.equal(all.SCRIPT_TESTS.network, undefined);
+  const own = 'scripts/carbon-pipelines.test.mjs';
+  const wanted = filesOf(JSON.parse(read('package.json')).scripts.test).filter((f) => f !== own);
+  assert.ok(wanted.includes('scripts/spec-catalog.test.mjs'));
+  assert.ok(wanted.includes('scripts/catalog-inputs.test.mjs'));
+  assert.deepEqual(filesOf(text).sort(), wanted.sort());
+  for (const file of wanted) {
+    for (const [, from] of read(file).matchAll(/^import .* from '([^']+)';$/gm)) {
+      assert.match(from, /^(node:|\.\/)/, `${file} imports ${from}, which the ci does not install`);
+    }
+  }
+});
+
+test('the catalog, the ci and the drift check deploy nothing and name no environment', () => {
+  for (const file of [CATALOG, CI, DRIFT]) {
     for (const [name, state] of Object.entries(states(file))) {
       assert.equal(state.environment, undefined, `${file}: ${name}`);
     }
@@ -201,6 +228,52 @@ test("the drift check checks the token, then compares the published catalog with
     assert.ok(found > at, `DRIFT runs ${step} after the step before it`);
     at = found;
   }
+});
+
+// A run by hand is one run per pipeline, subject and inputs (Carbon SCM
+// R12.3a), and the subject is this tree, not the specification. So the lane's
+// composition is an input too: a changed lane is then another run, never the
+// answer of the run before.
+test('the catalog runs by hand alone, for a named specification lane at a named composition', () => {
+  const on = pipeline(CATALOG).on;
+  assert.deepEqual(Object.keys(on), ['manual']);
+  assert.deepEqual(Object.keys(on.manual), ['inputs']);
+  assert.deepEqual(Object.keys(on.manual.inputs).sort(), ['composition_hash', 'spec_lane']);
+  for (const [name, input] of Object.entries(on.manual.inputs)) assert.equal(input.required, true, name);
+  const all = states(CATALOG);
+  assert.deepEqual(Object.keys(all), ['CATALOG']);
+  assert.equal(all.CATALOG.env?.SPEC_LANE, '{{input.manual.spec_lane}}');
+  assert.equal(all.CATALOG.env?.COMPOSITION_HASH, '{{input.manual.composition_hash}}');
+  // An input reaches the shell as a variable, never as part of the script.
+  assert.doesNotMatch(command(all.CATALOG), /\{\{/);
+});
+
+// That the step first checks the form of both inputs is tested in
+// catalog-inputs.test.mjs, which needs no package and so runs in the ci.
+
+// A step's record keeps the first 64 KiB and the last 192 KiB of stdout, and
+// leaves out what is between. A larger file must fail and not come back cut.
+test('the catalog step prints the file whole and alone on stdout, or fails', () => {
+  const text = command(states(CATALOG).CATALOG);
+  let at = -1;
+  for (const step of [
+    '[ -n "${CARBON_TOKEN:-}" ]',
+    'node scripts/spec-catalog.mjs --lane "$SPEC_LANE" -o /out/catalog.json',
+    '-le 262144 ]',
+    'cat /out/catalog.json',
+  ]) {
+    const found = text.indexOf(step, at + 1);
+    assert.ok(found > at, `CATALOG runs ${step} after the step before it`);
+    at = found;
+  }
+  for (const line of text.split('\n').filter((l) => /\becho\b/.test(l))) assert.match(line, />&2/, line);
+  assert.deepEqual(states(CATALOG).CATALOG.artifacts?.paths, ['/out/catalog.json']);
+});
+
+test('the catalog names only the Carbon read token, by vault path only', () => {
+  const named = JSON.stringify(pipeline(CATALOG)).match(/\(\(secret\.[^)]*\)\)/g) ?? [];
+  assert.deepEqual(named, [SECRETS.CARBON_TOKEN]);
+  assert.equal(states(CATALOG).CATALOG.env?.CARBON_TOKEN, SECRETS.CARBON_TOKEN);
 });
 
 test('every image is pulled from our registry, pinned by digest', () => {

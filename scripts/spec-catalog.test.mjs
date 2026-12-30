@@ -3,11 +3,18 @@
 // scripts/spec-tools-bootstrap.mjs (carbon-scm ADR-0009, Update of
 // 2026-12-20, second; zaru ITEM-1057). Run: npm test. No network.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
-import { generateCatalog } from './spec-catalog.mjs';
+import { generateCatalog, specPages } from './spec-catalog.mjs';
 import { toolSection } from './spec-tools-bootstrap.mjs';
 import { canonicalPretty, surfaceHash } from './sync-cli.mjs';
+import { SPEC_SOURCE } from './sync-spec.mjs';
 
 const CH8 = [
   '## 8.2 The SCM tools and their roles',
@@ -161,6 +168,85 @@ test('a table as the page store saves it, with Markdown escapes, agrees with its
     },
   ];
   assert.deepEqual(generateCatalog(pages).problems, []);
+});
+
+/** An MCP client that answers pages.read with `answer(args)` and keeps what it was asked. */
+const reader = (answer = ({ pathOrId }) => ({ path: pathOrId, body_md: `# ${pathOrId}` })) => {
+  const asked = [];
+  return {
+    asked,
+    callTool: async (name, args) => {
+      asked.push({ name, args });
+      return answer(args);
+    },
+  };
+};
+
+test('with a lane, every page of the specification is read through it', async () => {
+  const client = reader();
+  const pages = await specPages(client, 'pages_read', 'spec/next');
+  assert.deepEqual(client.asked.map((a) => a.args.pathOrId), SPEC_SOURCE.pages);
+  for (const { name, args } of client.asked) {
+    assert.equal(name, 'pages_read');
+    assert.equal(args.lane, 'spec/next', args.pathOrId);
+    assert.equal(args.workspace, SPEC_SOURCE.workspace);
+  }
+  assert.deepEqual(pages[0], { path: SPEC_SOURCE.pages[0], markdown: `# ${SPEC_SOURCE.pages[0]}` });
+});
+
+test('without a lane, the trunk is read and no lane is named', async () => {
+  const client = reader();
+  await specPages(client);
+  assert.equal(client.asked.length, SPEC_SOURCE.pages.length);
+  for (const { args } of client.asked) assert.ok(!('lane' in args), args.pathOrId);
+});
+
+test('a page in conflict on the lane is refused, naming the page and the lane', async () => {
+  const client = reader(({ pathOrId, lane }) => ({ path: pathOrId, lane: { label: lane }, conflict: { conflicts: [] } }));
+  await assert.rejects(specPages(client, 'pages.read', 'spec/next'), (err) => {
+    assert.ok(err.message.includes(SPEC_SOURCE.pages[0]) && err.message.includes('spec/next'), err.message);
+    assert.match(err.message, /conflict/);
+    return true;
+  });
+});
+
+/** The script as a program, over a folder that holds `pages`. */
+const run = (pages, ...args) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-catalog-'));
+  try {
+    pages.forEach((p, i) => fs.writeFileSync(path.join(dir, `${i}.md`), p.markdown));
+    const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'spec-catalog.mjs');
+    return spawnSync(process.execPath, [script, '--from', dir, ...args], { encoding: 'utf8' });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+};
+
+test('the program prints the file alone on stdout, and its hashes and size on stderr', () => {
+  const want = canonicalPretty(generateCatalog(spec()).catalog);
+  const got = run(spec());
+  assert.equal(got.status, 0, got.stderr);
+  assert.equal(got.stdout, want);
+  assert.ok(got.stderr.includes(`catalog_sha256 ${surfaceHash(catalog())}`), got.stderr);
+  assert.ok(got.stderr.includes(`file sha256 ${crypto.createHash('sha256').update(want).digest('hex')}`), got.stderr);
+  assert.ok(got.stderr.includes(`${Buffer.byteLength(want)} bytes`), got.stderr);
+});
+
+test('a refused specification fails the program, which lists every problem and prints no catalog', () => {
+  const got = run(spec(catalog().tools.slice(0, 1)));
+  assert.equal(got.status, 1);
+  assert.equal(got.stdout, '');
+  assert.match(got.stderr, /- seats\.list: named in the role table/);
+  assert.match(got.stderr, /- trees\.get: named in the role table/);
+});
+
+test('--lane without a lane, or beside --from, is refused and never reads the trunk instead', () => {
+  for (const args of [['--lane'], ['--lane', ''], ['--lane', 'spec/next']]) {
+    const got = run(spec(), ...args);
+    assert.equal(got.status, 1, args.join(' '));
+    assert.equal(got.stdout, '');
+    assert.match(got.stderr, /--lane/);
+  }
 });
 
 test('a long enum reads as its size in the table, and the block keeps every value', () => {
