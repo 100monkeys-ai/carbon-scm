@@ -6,8 +6,8 @@
 // translated onto AEGIS: one inline manifest that Carbon Forge dispatches on
 // every cut, every 30 minutes on the newest cut, and by hand.
 // .github/workflows/catalog-drift.yml is translated the same way into two
-// (zaru ITEM-1545, ITEM-1683): .carbon/pipelines/carbon-scm-site-ci.yaml, the
-// script tests that need no package, on every cut's candidate and by hand, and
+// (zaru ITEM-1545, ITEM-1683): .carbon/pipelines/carbon-scm-site-ci.yaml, all
+// the script tests, on every cut's candidate and by hand, and
 // .carbon/pipelines/carbon-scm-site-drift.yaml, the check itself, which reads
 // a secret, daily and by hand. .carbon/pipelines/carbon-scm-site-catalog.yaml
 // has no GitHub workflow: by hand, it generates the API catalog from a
@@ -189,18 +189,19 @@ test('the ci names no secret, and so can pass in a shadow run', () => {
   assert.doesNotMatch(JSON.stringify(pipeline(CI)), /\(\(secret\./);
 });
 
-// The ci installs nothing, so it runs each file of `npm test` but this one,
-// which reads YAML with the yaml package. A test file added to `npm test` and
-// not to the ci fails here.
-test('the ci runs every test file of npm test that needs no package, and installs nothing', () => {
-  const filesOf = (text) => text.match(/scripts\/[a-z-]+\.test\.mjs/g) ?? [];
+const filesOf = (text) => text.match(/scripts\/[a-z-]+\.test\.mjs/g) ?? [];
+const own = 'scripts/carbon-pipelines.test.mjs';
+
+// The first step installs nothing and has no network, so it runs each file of
+// `npm test` but this one, which reads YAML with the yaml package. A test file
+// added to `npm test` and not to the ci fails here.
+test('the ci runs every test file of npm test that needs no package in a step that installs nothing', () => {
   const all = states(CI);
-  assert.deepEqual(Object.keys(all), ['SCRIPT_TESTS']);
+  assert.deepEqual(Object.keys(all), ['SCRIPT_TESTS', 'PIPELINE_TESTS']);
   const text = command(all.SCRIPT_TESTS);
   assert.match(text, /^node --test /m);
   assert.doesNotMatch(text, /\bnpm\b/);
   assert.equal(all.SCRIPT_TESTS.network, undefined);
-  const own = 'scripts/carbon-pipelines.test.mjs';
   const wanted = filesOf(JSON.parse(read('package.json')).scripts.test).filter((f) => f !== own);
   assert.ok(wanted.includes('scripts/spec-catalog.test.mjs'));
   assert.ok(wanted.includes('scripts/catalog-inputs.test.mjs'));
@@ -210,6 +211,22 @@ test('the ci runs every test file of npm test that needs no package, and install
       assert.match(from, /^(node:|\.\/)/, `${file} imports ${from}, which the ci does not install`);
     }
   }
+});
+
+// The tree has no lock file, so the step names the exact version: the lowest
+// one package.json takes. No script of a package runs.
+test('the ci runs this file too, in a step that installs the yaml package alone and reaches only the npm registry', () => {
+  const state = states(CI).PIPELINE_TESTS;
+  assert.deepEqual(state.needs, ['SCRIPT_TESTS']);
+  const text = command(state);
+  assert.match(text, new RegExp(`^node --test ${own}$`, 'm'));
+  assert.deepEqual(filesOf(text), [own]);
+  const installs = text.match(/\bnpm .*/g) ?? [];
+  assert.equal(installs.length, 1);
+  assert.match(installs[0], / --ignore-scripts /);
+  const [, version] = installs[0].match(/ yaml@(\d+\.\d+\.\d+)$/) ?? [];
+  assert.equal(`^${version}`, JSON.parse(read('package.json')).devDependencies.yaml);
+  assert.deepEqual(state.network, { egress: [{ preset: 'npm' }] });
 });
 
 test('the catalog, the ci and the drift check deploy nothing and name no environment', () => {

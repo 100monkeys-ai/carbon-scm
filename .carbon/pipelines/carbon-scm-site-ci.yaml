@@ -1,15 +1,16 @@
 # carbon-scm-site's ci pipeline (zaru ITEM-1545, ITEM-1683; Carbon Forge
 # ADR-0216 and ADR-0217 D2.2; Carbon Forge ADR-0229): the tests of this tree's
 # scripts, run on AEGIS: the drift check's, which
-# .github/workflows/catalog-drift.yml runs too, and the others of `npm test`
-# that need no package, the catalog generator's and the one of the catalog
-# pipeline's input checks among them (zaru ITEM-2491).
+# .github/workflows/catalog-drift.yml runs too, and all others of `npm test`
+# (zaru ITEM-2491, ITEM-2493).
 # The drift check itself, which compares the published Carbon MCP API catalog
 # with the reference server, is carbon-scm-site-drift.yaml.
 #
-# scripts/carbon-pipelines.test.mjs is the one file of `npm test` left out: it
-# reads YAML with the yaml package, and nothing is installed here. The site's
-# deploy runs `npm test` whole.
+# Two steps. SCRIPT_TESTS runs the files that import node's built-in modules
+# alone: it installs nothing and has no network. PIPELINE_TESTS runs
+# scripts/carbon-pipelines.test.mjs, which reads YAML with the yaml package: it
+# installs that package alone, at an exact version because the tree has no lock
+# file, runs none of its scripts, and reaches only the npm registry.
 #
 # Two pipelines for one GitHub job, because until the cutover this one shadows
 # GitHub (ADR-0229 D1.3): a shadow run reads no vault, so AEGIS refuses a step
@@ -25,8 +26,7 @@
 #
 # scripts/carbon-pipelines.test.mjs reads this file. Its name is the tree's
 # and its own, `<tree>-<name>`: a pipeline name is defined once in a
-# workspace. The scripts it runs import node's built-in modules alone, so, as
-# on GitHub, nothing is installed.
+# workspace.
 #
 # Images: every image is pinned by digest through ghcr.io/100monkeys-ai/mirror:
 #   node 24   docker/library/node 24-bookworm   sha256:2eff7bfe…  (GitHub's setup-node names 22,
@@ -49,7 +49,7 @@ spec:
   metadata:
     name: carbon-scm-site-ci
     version: '1.0.0'
-    description: The tests of carbon-scm-site's scripts that need no package and no network.
+    description: The tests of carbon-scm-site's scripts and pipeline files.
     labels:
       pipeline: ci
   spec:
@@ -70,4 +70,28 @@ spec:
         volumes:
           - { name: tree, mount_path: /workspace, read_only: true }
         resources: { cpu: 1000, memory: 1Gi, timeout: 10m }
+        transitions: []
+
+      PIPELINE_TESTS:
+        kind: ContainerRun
+        name: pipeline tests
+        needs: [SCRIPT_TESTS]
+        image: ghcr.io/100monkeys-ai/mirror/public.ecr.aws/docker/library/node@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624
+        shell: true
+        command:
+          - |
+            set -eu
+            cp -a /workspace/. /src/ && cd /src
+            mkdir -p /tmp/yaml
+            npm install --prefix /tmp/yaml --ignore-scripts --no-audit --no-fund yaml@2.9.1
+            mv /tmp/yaml/node_modules /src/node_modules
+            node --test scripts/carbon-pipelines.test.mjs
+        env:
+          CI: 'true'
+        volumes:
+          - { name: tree, mount_path: /workspace, read_only: true }
+        resources: { cpu: 1000, memory: 1Gi, timeout: 10m }
+        network:
+          egress:
+            - preset: npm
         transitions: []
