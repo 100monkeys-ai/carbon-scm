@@ -53,6 +53,9 @@ spec:
     labels:
       pipeline: ci
   spec:
+    # The time a step waits for room counts against the run, and a run that names
+    # no limit ends after 6 hours (AEGIS ADR-015, Update of 2026-12-23).
+    timeout: 12h
     initial_state: SCRIPT_TESTS
     states:
       SCRIPT_TESTS:

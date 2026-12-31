@@ -158,6 +158,16 @@ test("the deploy runs deploy.yml's steps in its order, deploying a schedule only
   assert.equal(state.environment, 'production');
 });
 
+// A run ends at its workflow's `timeout`, after six hours when it names none,
+// and the time it waits counts (AEGIS ADR-015, Update of 2026-12-23). A step may
+// wait hours for room on a server, and a deploy environment's review 72 hours.
+test('the ci and the deploy state how long their run may take, its waits included', () => {
+  assert.equal(pipeline(CI).spec.spec.timeout, '12h');
+  const entered = Object.values(states(DEPLOY)).flatMap((state) => state.environment ?? []);
+  assert.deepEqual([...new Set(entered)], ['production']);
+  assert.equal(pipeline(DEPLOY).spec.spec.timeout, '80h');
+});
+
 // A cut's candidate starts the ci, so what is cut has been tested; a landing
 // and the cut itself start none (zaru ITEM-1341). No paths filter: GitHub runs
 // on every push to main, a cut's.
