@@ -64,7 +64,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-import { API_META_KEY, McpClient, SPEC_SOURCE, escapeAngles, withRetries } from './sync-spec.mjs';
+import { API_META_KEY, McpClient, SPEC_SOURCE, escapeAngles, failureLines, withRetries } from './sync-spec.mjs';
 
 export const CLI_SOURCE = { tree: 'repos/carbon-cli', docs: 'docs/', catalog: 'api/catalog.json' };
 const DEFAULT_MCP_URL = 'https://100monkeys-ai.carbonforge.dev/api/mcp';
@@ -745,7 +745,7 @@ async function main() {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((err) => {
-    console.error(`sync-cli: FAILED: ${err?.message ?? err}. Nothing was written.`);
+    for (const line of failureLines('sync-cli', `${err?.message ?? err}. Nothing was written.`)) console.error(line);
     process.exit(1);
   });
 }

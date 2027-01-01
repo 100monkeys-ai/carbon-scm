@@ -439,6 +439,19 @@ export async function withRetries(label, fn) {
   throw last;
 }
 
+/**
+ * The lines a failed script prints. In a GitHub Actions run the second is an
+ * `::error` workflow command, which makes the message an annotation of the
+ * job: a deploy's status shows those, and not the log. Its data is one line,
+ * with `%`, CR and LF escaped as the runner decodes them (carbon-scm ITEM-46).
+ */
+export function failureLines(script, message, env = process.env) {
+  const line = `${script}: FAILED: ${message}`;
+  if (env.GITHUB_ACTIONS !== 'true') return [line];
+  const data = line.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+  return [line, `::error title=${script}::${data}`];
+}
+
 /** The spec names tools `family.verb`; an MCP transport MAY expose them as `family_verb`. */
 export async function resolveReadTool(client) {
   let cursor;
@@ -510,7 +523,7 @@ async function main() {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((err) => {
     const hint = process.env.CARBON_TOKEN ? '' : ' (CARBON_TOKEN is not set; the spec workspace is private)';
-    console.error(`sync-spec: FAILED: ${err?.message ?? err}${hint}. Nothing was written.`);
+    for (const line of failureLines('sync-spec', `${err?.message ?? err}${hint}. Nothing was written.`)) console.error(line);
     process.exit(1);
   });
 }
