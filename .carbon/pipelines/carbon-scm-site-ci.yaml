@@ -67,7 +67,7 @@ spec:
           - |
             set -eu
             cp -a /workspace/. /src/ && cd /src
-            node --test scripts/sync-cli.test.mjs scripts/catalog-drift.test.mjs scripts/projection-drift.test.mjs scripts/spec-catalog.test.mjs scripts/catalog-inputs.test.mjs scripts/sync-spec.test.mjs
+            node --test scripts/sync-cli.test.mjs scripts/catalog-drift.test.mjs scripts/release-index-drift.test.mjs scripts/projection-drift.test.mjs scripts/spec-catalog.test.mjs scripts/catalog-inputs.test.mjs scripts/sync-spec.test.mjs
         env:
           CI: 'true'
         volumes:

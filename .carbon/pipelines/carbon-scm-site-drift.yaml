@@ -2,8 +2,11 @@
 # ADR-0216 and ADR-0217 D2.2, D3.6): the comparison of
 # .github/workflows/catalog-drift.yml's drift job on AEGIS, that the Carbon
 # MCP API catalog carbon-scm.com publishes is the API the reference server
-# speaks. The check's own tests are carbon-scm-site-ci.yaml, which names no
-# secret; that file says why there are two.
+# speaks, and that the live release index, /cli/releases.json, names every
+# release cut (carbon-scm ITEM-46, ITEM-70). Either one failing fails the run,
+# and neither keeps the other from running. The checks' own tests are
+# carbon-scm-site-ci.yaml, which names no secret; that file says why there are
+# two.
 #
 # The triggers. GitHub's daily run at 06:47 catches the CLI tree's changes,
 # which are another tree's: here `schedule`. The check reads the record, not
@@ -18,7 +21,7 @@
 # the read-only Carbon token the deploy's sync reads the record with
 # (GitHub's CARBON_TOKEN).
 #
-# The script imports node's built-in modules alone, so nothing is installed.
+# The scripts import node's built-in modules alone, so nothing is installed.
 #
 # Images: every image is pinned by digest through ghcr.io/100monkeys-ai/mirror:
 #   node 24   docker/library/node 24-bookworm   sha256:2eff7bfe…  (GitHub's setup-node names 22,
@@ -58,7 +61,10 @@ spec:
             set -eu
             cp -a /workspace/. /src/ && cd /src
             [ -n "${CARBON_TOKEN:-}" ] || { echo "the Carbon read token is not set"; exit 1; }
-            node scripts/catalog-drift.mjs
+            failed=0
+            node scripts/catalog-drift.mjs || failed=1
+            node scripts/release-index-drift.mjs || failed=1
+            exit "$failed"
         env:
           CI: 'true'
           CARBON_TOKEN: ((secret.carbon-scm-site/carbon#read_token))
@@ -69,4 +75,6 @@ spec:
           egress:
             # The check reads the record and the server's API over MCP.
             - { host: 100monkeys-ai.carbonforge.dev, ports: [443], protocol: tls }
+            # The release index check reads the live /cli/releases.json.
+            - { host: carbon-scm.com, ports: [443], protocol: tls }
         transitions: []

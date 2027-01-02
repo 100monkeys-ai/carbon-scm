@@ -267,6 +267,19 @@ test("the drift check checks the token, then compares the published catalog with
   }
 });
 
+// carbon-scm ITEM-46, ITEM-70: a site that no longer deploys serves a release
+// index without the newest release. One check failing does not keep the other
+// from running, on GitHub or here.
+test('the release index is checked beside the catalog, and either failing fails the job', () => {
+  const steps = parse(read('.github/workflows/catalog-drift.yml')).jobs.drift.steps;
+  const step = steps.find((s) => s.run === 'node scripts/release-index-drift.mjs');
+  assert.ok(step, 'catalog-drift.yml runs the release index check');
+  assert.equal(step.if, '${{ !cancelled() }}');
+  const drift = states(DRIFT).DRIFT;
+  assert.match(command(drift), /^failed=0\nnode scripts\/catalog-drift\.mjs \|\| failed=1\nnode scripts\/release-index-drift\.mjs \|\| failed=1\nexit "\$failed"$/m);
+  assert.ok(drift.network.egress.some((e) => e.host === 'carbon-scm.com'), 'DRIFT may read the live index');
+});
+
 // A run by hand is one run per pipeline, subject and inputs (Carbon SCM
 // R12.3a), and the subject is this tree, not the specification. So the lane's
 // composition is an input too: a changed lane is then another run, never the
