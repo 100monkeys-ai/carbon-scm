@@ -111,6 +111,20 @@ test('every GitHub job names what its token may do, and only reads', () => {
   }
 });
 
+// The first lines of every step: the most memory it used, printed at its end;
+// the tree, or it fails, since an empty one could pass and say nothing; and the
+// number of files it sees (zaru ITEM-1341).
+test('every ci step begins by saying what it saw', () => {
+  const first = [
+    'trap \'echo "memory-peak $(cat /sys/fs/cgroup/memory.peak || echo unknown)"\' EXIT',
+    '[ -n "$(ls -A /workspace)" ] || { echo "the tree is not mounted"; exit 1; }',
+    'echo "tree-files $(find /workspace ! -type d | wc -l)"',
+  ].join('\n');
+  for (const [name, state] of Object.entries(states(CI))) {
+    assert.ok(command(state).startsWith(`set -eu\n${first}\n`), `${name} does not`);
+  }
+});
+
 test('every GitHub job has its state, under its own name, or a reason it stays on GitHub', () => {
   const dir = path.join(root, '.github/workflows');
   const missing = [];

@@ -66,6 +66,9 @@ spec:
         command:
           - |
             set -eu
+            trap 'echo "memory-peak $(cat /sys/fs/cgroup/memory.peak || echo unknown)"' EXIT
+            [ -n "$(ls -A /workspace)" ] || { echo "the tree is not mounted"; exit 1; }
+            echo "tree-files $(find /workspace ! -type d | wc -l)"
             cp -a /workspace/. /src/ && cd /src
             node --test scripts/sync-cli.test.mjs scripts/catalog-drift.test.mjs scripts/release-index-drift.test.mjs scripts/projection-drift.test.mjs scripts/spec-catalog.test.mjs scripts/catalog-inputs.test.mjs scripts/sync-spec.test.mjs
         env:
@@ -84,6 +87,9 @@ spec:
         command:
           - |
             set -eu
+            trap 'echo "memory-peak $(cat /sys/fs/cgroup/memory.peak || echo unknown)"' EXIT
+            [ -n "$(ls -A /workspace)" ] || { echo "the tree is not mounted"; exit 1; }
+            echo "tree-files $(find /workspace ! -type d | wc -l)"
             cp -a /workspace/. /src/ && cd /src
             mkdir -p /tmp/yaml
             npm install --prefix /tmp/yaml --ignore-scripts --no-audit --no-fund yaml@2.9.1
