@@ -101,6 +101,16 @@ test('the catalog, the ci and the drift check are each the envelope Carbon Forge
   }
 });
 
+test('every GitHub job names what its token may do, and only reads', () => {
+  const dir = path.join(root, '.github/workflows');
+  for (const file of readdirSync(dir).filter((f) => /\.ya?ml$/.test(f))) {
+    const wf = parse(readFileSync(path.join(dir, file), 'utf8'));
+    for (const [id, job] of Object.entries(wf.jobs)) {
+      assert.deepEqual(job.permissions ?? wf.permissions, { contents: 'read' }, `${file}/${id}`);
+    }
+  }
+});
+
 test('every GitHub job has its state, under its own name, or a reason it stays on GitHub', () => {
   const dir = path.join(root, '.github/workflows');
   const missing = [];
